@@ -25,6 +25,7 @@ import {
   monthForecast,
   periodOverview,
   totalBalanceCents,
+  balanceBreakdownCents,
   upcomingDue,
 } from '../core/aggregates.js';
 import { getBudgetProgress } from './budgets.js';
@@ -121,6 +122,10 @@ export async function loadDashboard(uid, io = {}) {
     linkedCents = [...allocateLinkedGoalBalances(goals, activeBalances, txCounts).values()].reduce((t, v) => t + v, 0);
   }
   const totalCents = loaded ? totalBalanceCents(accounts, loaded.balances) : null;
+  // Disponível (caixa) × investido (contas `investment`): o caixa governa Posição líquida e previsão; o total é o patrimônio.
+  const breakdown = loaded ? balanceBreakdownCents(accounts, loaded.balances) : null;
+  const availableCents = breakdown ? breakdown.availableCents : null;
+  const investedCents = breakdown ? breakdown.investedCents : null;
   const result = loaded ? periodResult(loaded.movements.incomes, loaded.movements.expenses, period.start, period.end) : null;
   const series = loaded ? periodSeries(loaded.movements.incomes, loaded.movements.expenses, period) : null;
 
@@ -137,7 +142,7 @@ export async function loadDashboard(uid, io = {}) {
   // Previsão mensal: reaproveita saldo, cartões/faturas/compras e devedores já lidos; lê só o que falta.
   const monthlyForecastData = loaded && cardInvoices
     ? await attempt('monthlyForecast', () => loadMonthlyForecast(uid, {
-      month, today, balanceCents: totalCents, cards: cardInvoices.cards, invoices: cardInvoices.invoices, purchases: cardInvoices.purchases,
+      month, today, balanceCents: availableCents, cards: cardInvoices.cards, invoices: cardInvoices.invoices, purchases: cardInvoices.purchases,
       debtorsReceivableCents: debtorMonth ?? 0, includeDebtors: Boolean(io.includeDebtors),
     }, { list: fetchList }), null)
     : null;
@@ -146,11 +151,11 @@ export async function loadDashboard(uid, io = {}) {
     ? cardsOverview({ cards: cardInvoices.cards, invoices: cardInvoices.invoices, purchases: cardInvoices.purchases, today, usedFn: cardLimitUsage })
     : null;
   const debtorsSummary = debtors ? summarizeDebtors(debtors) : null;
-  // Posição líquida (curto prazo) = saldo das contas + a receber de devedores NO MÊS − faturas de cartão a pagar.
+  // Posição líquida (curto prazo) = saldo DISPONÍVEL (sem investimentos) + a receber de devedores NO MÊS − faturas de cartão a pagar.
   // O total em aberto dos devedores (sem prazo) não entra no número principal: vai à parte em `netPositionWithAllDebtorsCents`.
-  const hasSources = totalCents !== null && cardsView;
-  const netPositionCents = hasSources && debtorMonth !== null ? totalCents + debtorMonth - cardsView.dueCents : null;
-  const netPositionWithAllDebtorsCents = hasSources && debtorsSummary ? totalCents + debtorsSummary.pendingCents - cardsView.dueCents : null;
+  const hasSources = availableCents !== null && cardsView;
+  const netPositionCents = hasSources && debtorMonth !== null ? availableCents + debtorMonth - cardsView.dueCents : null;
+  const netPositionWithAllDebtorsCents = hasSources && debtorsSummary ? availableCents + debtorsSummary.pendingCents - cardsView.dueCents : null;
 
   return {
     period,
@@ -168,6 +173,8 @@ export async function loadDashboard(uid, io = {}) {
     isCurrentMonth: month === currentMonth,
     accountCount: accounts ? accounts.filter((a) => a.status === 'active').length : null,
     totalBalanceCents: totalCents,
+    availableBalanceCents: availableCents,
+    investedBalanceCents: investedCents,
     linkedGoalsCents: linkedCents,
     freeBalanceCents: totalCents !== null && linkedCents !== null ? totalCents - linkedCents : null,
     result,

@@ -114,13 +114,17 @@ function draw(container, data, rerender) {
     el('dd', { class: `stat__value${toneClass}`, text: value }),
     hint ? el('dd', { class: 'stat__hint', text: hint }) : null,
   ]);
-  const netHint = `Saldo ${formatCents(data.totalBalanceCents)} + a receber no mês ${formatCents(debtors?.monthDueCents ?? 0)} − faturas a pagar ${formatCents(data.cardsView?.dueCents ?? 0)}`
+  const netHint = `Disponível ${formatCents(data.availableBalanceCents)} (sem investimentos) + a receber no mês ${formatCents(debtors?.monthDueCents ?? 0)} − faturas a pagar ${formatCents(data.cardsView?.dueCents ?? 0)}`
     + (data.netPositionWithAllDebtorsCents === null ? '' : ` · Com todo o total em aberto dos devedores: ${formatCents(data.netPositionWithAllDebtorsCents)}`);
   const summary = el('section', { class: 'hero', id: 'dashboard-summary', 'aria-label': 'Situação financeira' }, [
     el('article', { class: 'card hero__main' }, [
       el('div', { class: 'card__head' }, [el('span', { text: 'Saldo total' })]),
       el('div', { class: 'card__value hero__value', text: money(data.totalBalanceCents) }),
       el('p', { class: 'hero__sub', text: data.accountCount === null ? unavailable : `${data.accountCount} conta(s) ativa(s), hoje` }),
+      el('p', { class: 'hero__sub', id: 'dashboard-breakdown' }, [
+        el('span', { text: `Disponível (contas) ${money(data.availableBalanceCents)}` }),
+        el('span', { text: `Investido ${money(data.investedBalanceCents)}` }),
+      ]),
       el('p', { class: 'hero__sub' }, [
         el('span', { text: `Livre ${money(data.freeBalanceCents)}` }),
         el('span', { text: `Vinculado a metas ${money(data.linkedGoalsCents)}` }),
@@ -297,7 +301,7 @@ function draw(container, data, rerender) {
         statCard('Comprometido em cartões', formatCents(f.cards.committedCents), 'credit-card', `Compras não quitadas (inclui parcelas futuras) · compras do mês ${formatCents(f.cards.purchasesInMonthCents)}`),
         statCard('Faturas a pagar', formatCents(f.cards.invoicesToPayCents), 'receipt', `Abertas ${formatCents(f.cards.openInvoicesCents)} · fechadas ${formatCents(f.cards.closedInvoicesCents)} · vencidas ${formatCents(f.cards.invoicesOverdueCents)}`),
         statCard('Assinaturas', formatCents(f.subscriptions.monthlyCents), 'repeat', `Valor mensal consolidado · cobranças previstas no mês ${formatCents(f.subscriptions.plannedInMonthCents)} (conta ${formatCents(f.subscriptions.directCents)} · cartão ${formatCents(f.subscriptions.cardCommitmentCents)})`),
-        statCard('Saldo disponível atual', formatCents(f.balanceCents), 'wallet', 'Contas ativas (já inclui o que foi pago/recebido)'),
+        statCard('Saldo disponível atual', formatCents(f.balanceCents), 'wallet', 'Contas ativas, sem investimentos (já inclui o que foi pago/recebido)'),
         statCard('Saldo projetado ao fim do mês', formatCents(f.projectedBalanceCents), 'trending-up', f.projectedBalanceCents < 0 ? 'Atenção: projeção negativa' : 'Saldo atual + pendentes − compromissos', f.projectedBalanceCents < 0 ? 'expense' : 'income'),
       ]),
       el('section', { class: 'panel' }, [
@@ -316,7 +320,7 @@ function draw(container, data, rerender) {
               { key: 'cents', label: 'Valor', numeric: true, render: (v) => formatCents(v) },
             ],
             rows: [
-              { label: 'Saldo atual das contas', cents: f.balanceCents },
+              { label: 'Saldo disponível das contas (sem investimentos)', cents: f.balanceCents },
               ...f.components,
               { label: '= Saldo projetado ao fim do mês', cents: f.projectedBalanceCents },
             ],

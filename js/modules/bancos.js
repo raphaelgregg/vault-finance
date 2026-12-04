@@ -9,8 +9,12 @@ import { brDateInput } from '../components/date-input.js';
 import { el, $, toast, refreshIcons } from '../components/dom.js';
 import { openModal, closeModal } from '../components/modal.js';
 import { createStatCard } from '../components/stat-card.js';
-import { formatCentsInput, clearErrors, showFormErrors as showErrors } from '../components/form-kit.js';
+import { formatCentsInput, clearErrors, showFormErrors as showErrors, dataTable } from '../components/form-kit.js';
 import { accountLabel } from '../core/model.js';
+import { balanceBreakdownCents, institutionGroups } from '../core/aggregates.js';
+import { renderBankOverview } from '../components/bank-overview-view.js';
+import { loadBankOverview } from '../services/bankOverview.js';
+import { describeEntry, ENTRY_LABELS } from '../services/statement.js';
 import { newOperationId } from '../services/financeApi.js';
 import { isPermissionDenied } from '../utils/reversalsAccess.js';
 import { loadBalances, READ_LIMIT } from '../services/balances.js';
@@ -36,6 +40,10 @@ let pageRoot = null; // contêiner DESTA página: redesenhar sempre nele, nunca 
 let accountsCache = [];
 let balanceError = null; // { kind: 'denied' | 'error', text } — por que o saldo atual está indisponível (nunca presumir "sem estornos")
 let showArchived = false; // contas arquivadas (arquivamento lógico) ficam ocultas por padrão
+/** Visão por banco: chave da instituição escolhida ('' = todos) e o resumo carregado sob demanda. */
+let selectedBank = '';
+let bankDetail = null; // null | { loading } | { error } | { overview, lookups, truncated }
+let bankRequest = 0; // descarta resposta de uma escolha anterior quando o usuário troca de banco rápido
 /** Teto de contas listadas (VF-4-03); ao atingir, a página avisa. */
 const ACCOUNT_LIST_LIMIT = 200;
 /** Saldos derivados, calculados SOB DEMANDA (lê movimentos; poupa a cota de leituras): null = não calculado. */
@@ -53,6 +61,7 @@ export async function render(container, { user }) {
 async function loadData() {
   accountsCache = await listAccounts(currentUser.uid, { limit: ACCOUNT_LIST_LIMIT });
   derived = null; // dados mudaram: o saldo derivado anterior ficou obsoleto
+  bankDetail = null;
   await calculateBalances({ silent: true }); // saldo atual calculado ao abrir (e a cada recarga), não só sob demanda
 }
 
@@ -64,6 +73,8 @@ async function calculateBalances({ silent = false } = {}) {
   try {
     derived = await loadBalances(currentUser.uid, accountsCache);
     balanceError = null;
+    bankDetail = null;
+    if (selectedBank) await loadBankDetail({ render: false }); // a escolha do banco sobrevive a recargas e ao recálculo
   } catch (error) {
     console.error('[bancos] falha ao calcular saldos', error);
     derived = null; // NUNCA manter o saldo anterior nem calcular com leitura incompleta (estornos podem alterá-lo)
@@ -76,6 +87,89 @@ async function calculateBalances({ silent = false } = {}) {
   }
   if (!silent) renderPage(pageRoot);
   if (derived.truncated.length) toast('Leitura limitada: o saldo pode estar incompleto.', 6000);
+}
+
+/** Carrega (sob demanda) o resumo do banco escolhido; troca rápida de banco descarta a resposta antiga. */
+async function loadBankDetail({ render = true } = {}) {
+  const request = ++bankRequest;
+  if (!selectedBank || !derived) { bankDetail = null; return; }
+  bankDetail = { loading: true };
+  if (render) renderPage(pageRoot);
+  try {
+    const result = await loadBankOverview(currentUser.uid, selectedBank, { accounts: accountsCache, loaded: derived });
+    if (request !== bankRequest) return;
+    bankDetail = result.overview ? result : { error: 'Este banco não tem conta ativa.' };
+  } catch (error) {
+    if (request !== bankRequest) return;
+    console.error('[bancos] falha ao carregar a visão do banco', error);
+    bankDetail = { error: 'Não foi possível carregar a visão do banco. Tente novamente.' };
+  }
+  if (render) renderPage(pageRoot);
+}
+
+/** Escolha do banco no seletor ('' = visão geral de todos os bancos). */
+function selectBank(key) {
+  selectedBank = key;
+  bankDetail = null;
+  if (key) loadBankDetail(); else { bankRequest += 1; renderPage(pageRoot); }
+}
+
+/** Painel "Visão por banco": seletor + resumo por banco (tabela) ou o detalhe do banco escolhido. */
+function createBankSection() {
+  const groups = derived ? institutionGroups(accountsCache, derived.balances) : [];
+  const select = el('select', { id: 'bank-select', 'aria-label': 'Banco', onChange: (e) => selectBank(e.target.value) }, [
+    el('option', { value: '', text: 'Todos os bancos' }),
+    ...groups.map((g) => el('option', { value: g.key, text: g.name, ...(g.key === selectedBank ? { selected: 'selected' } : {}) })),
+  ]);
+  let body;
+  if (!derived) {
+    body = el('p', { class: 'card__hint', role: 'status', text: 'Disponível depois que o saldo atual for calculado.' });
+  } else if (!selectedBank) {
+    body = groups.length
+      ? dataTable({
+        columns: [
+          { key: 'name', label: 'Banco' },
+          { key: 'accountCount', label: 'Contas', numeric: true },
+          { key: 'availableCents', label: 'Disponível', numeric: true, render: (v) => formatCents(v) },
+          { key: 'investedCents', label: 'Investido', numeric: true, render: (v) => formatCents(v) },
+          { key: 'totalCents', label: 'Total', numeric: true, render: (v) => formatCents(v) },
+        ],
+        rows: groups, compact: true, stack: true,
+        actions: (g) => [el('button', { type: 'button', class: 'btn btn--secondary', 'aria-label': `Ver ${g.name}`, onClick: () => selectBank(g.key), text: 'Ver banco' })],
+      })
+      : el('p', { class: 'card__hint', role: 'status', text: 'Nenhuma conta ativa.' });
+  } else if (!bankDetail || bankDetail.loading) {
+    body = el('p', { class: 'card__hint', role: 'status', text: 'Carregando a visão do banco…' });
+  } else if (bankDetail.error) {
+    body = el('div', { class: 'notice', role: 'alert' }, [
+      el('span', { text: bankDetail.error }),
+      el('button', { type: 'button', class: 'btn btn--secondary', onClick: () => loadBankDetail(), text: 'Tentar novamente' }),
+    ]);
+  } else {
+    const truncated = bankDetail.truncated.length
+      ? el('p', { class: 'notice', role: 'status', text: `Leitura limitada a ${READ_LIMIT} registros por tipo (${bankDetail.truncated.join(', ')}): os números do banco podem estar incompletos.` })
+      : null;
+    body = el('div', {}, [
+      truncated,
+      renderBankOverview(bankDetail.overview, {
+        describe: (entry) => describeEntry(entry, bankDetail.lookups),
+        labelOfKind: (kind) => ENTRY_LABELS[kind] ?? kind,
+      }),
+    ].filter(Boolean));
+  }
+  return el('section', { class: 'panel', id: 'bank-section' }, [
+    el('div', { class: 'panel__header' }, [
+      el('span', { class: 'card__icon' }, [el('i', { 'data-lucide': 'building-2', 'aria-hidden': 'true' })]),
+      el('div', {}, [
+        el('h2', { text: 'Visão por banco' }),
+        el('p', { class: 'card__hint', text: 'Escolha um banco para ver só as contas dele: disponível × investido, resultado, movimentações, vencimentos, cartões e metas.' }),
+      ]),
+      el('div', { class: 'topbar__spacer' }),
+      el('label', { class: 'card__hint', for: 'bank-select', text: 'Banco ' }),
+      select,
+    ]),
+    el('div', { class: ['panel__body', selectedBank && bankDetail?.overview ? '' : 'panel__body--flush'].filter(Boolean).join(' ') }, [body]),
+  ]);
 }
 
 /**
@@ -127,8 +221,10 @@ function renderPage(container) {
 
   const cards = el('div', { class: 'grid grid--cards' }, [
     createStatCard('Saldo total', stats.totalBalance === null ? '—' : formatCents(stats.totalBalance), 'wallet', 'income', derived
-      ? 'Saldo atual derivado das movimentações (contas ativas)'
+      ? 'Patrimônio: disponível + investido (contas ativas)'
       : (balanceError ? 'Saldo atual indisponível (veja o aviso abaixo)' : 'Saldo atual ainda não calculado. Use "Calcular saldo atual".')),
+    createStatCard('Disponível (contas)', stats.available === null ? '—' : formatCents(stats.available), 'banknote', 'income', 'Saldo das contas ativas, sem investimentos'),
+    createStatCard('Investido', stats.invested === null ? '—' : formatCents(stats.invested), 'trending-up', null, 'Saldo das contas de investimento (fora da conta corrente)'),
     createStatCard('Contas ativas', String(stats.activeCount), 'landmark', null, 'Contas com status "ativo"'),
   ]);
 
@@ -157,6 +253,7 @@ function renderPage(container) {
     balanceErrorNotice,
     balanceNotice,
     orphanNotice,
+    createBankSection(),
     el('section', { class: 'panel' }, [
       el('div', { class: 'panel__header' }, [
         el('h2', { text: 'Contas cadastradas' }),
@@ -180,7 +277,8 @@ function computeStats() {
   const activeAccounts = accountsCache.filter((a) => a.status === 'active');
   // Saldo total: SÓ o derivado das movimentações (com estornos). Sem ele, indisponível (null) — nunca a soma dos saldos de abertura.
   const totalBalance = derived ? activeAccounts.reduce((sum, acc) => sum + (derived.balances.get(acc.id) ?? 0), 0) : null;
-  return { totalBalance, activeCount: activeAccounts.length };
+  const breakdown = derived ? balanceBreakdownCents(accountsCache, derived.balances) : null;
+  return { totalBalance, available: breakdown?.availableCents ?? null, invested: breakdown?.investedCents ?? null, activeCount: activeAccounts.length };
 }
 
 /** Cria a tabela de contas. */

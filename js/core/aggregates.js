@@ -73,6 +73,49 @@ export function totalBalanceCents(accounts = [], balances = new Map()) {
   return accounts.reduce((t, a) => (a?.status === 'active' ? t + (balances.get(a.id) ?? 0) : t), 0);
 }
 
+/** Tipo de conta que guarda dinheiro INVESTIDO (fora do caixa do dia a dia). */
+export const INVESTMENT_ACCOUNT_TYPE = 'investment';
+
+/**
+ * Saldo das contas ATIVAS separado em disponível (todas, menos investimento) e investido (tipo `investment`).
+ * `totalCents` = disponível + investido (= `totalBalanceCents`). Puro; nada é gravado.
+ */
+export function balanceBreakdownCents(accounts = [], balances = new Map()) {
+  let availableCents = 0;
+  let investedCents = 0;
+  for (const a of accounts) {
+    if (a?.status !== 'active') continue;
+    const value = balances.get(a.id) ?? 0;
+    if (a.type === INVESTMENT_ACCOUNT_TYPE) investedCents += value; else availableCents += value;
+  }
+  return { availableCents, investedCents, totalCents: availableCents + investedCents };
+}
+
+/** Chave estável de uma instituição: sem acento, minúscula, espaços colapsados ("Nubank", " nubank " e "NÚBANK" são o mesmo banco). */
+export function institutionKey(institution) {
+  return String(institution ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Contas ATIVAS agrupadas por instituição, com disponível/investido/total de cada banco (maior total primeiro).
+ * Retorna [{ key, name, accountIds, accountCount, availableCents, investedCents, totalCents }]; `name` = grafia da primeira conta.
+ */
+export function institutionGroups(accounts = [], balances = new Map()) {
+  const groups = new Map();
+  for (const a of accounts) {
+    if (a?.status !== 'active') continue;
+    const key = institutionKey(a.institution);
+    if (!groups.has(key)) groups.set(key, { key, name: String(a.institution ?? '').trim() || 'Sem instituição', accountIds: [], accountCount: 0, availableCents: 0, investedCents: 0, totalCents: 0 });
+    const group = groups.get(key);
+    const value = balances.get(a.id) ?? 0;
+    group.accountIds.push(a.id);
+    group.accountCount += 1;
+    if (a.type === INVESTMENT_ACCOUNT_TYPE) group.investedCents += value; else group.availableCents += value;
+    group.totalCents += value;
+  }
+  return [...groups.values()].sort((x, y) => y.totalCents - x.totalCents || x.name.localeCompare(y.name));
+}
+
 /**
  * Próximos vencimentos a partir de `today` (inclusive), por data crescente.
  * Fontes: despesas pendentes, assinaturas ativas e faturas fechadas (com total).

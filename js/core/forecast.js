@@ -4,7 +4,7 @@
  * Pergunta respondida: "quanto vou gastar neste mês e quanto deve sobrar no fim dele?"
  *
  * FÓRMULA (centavos inteiros):
- *   saldo projetado = saldo atual das contas ativas
+ *   saldo projetado = saldo DISPONÍVEL das contas ativas (sem investimentos)
  *                   + receitas PENDENTES com data prevista até o fim do mês
  *                   − despesas PENDENTES com vencimento até o fim do mês (inclui vencidas de meses anteriores)
  *                   − faturas de cartão NÃO pagas (abertas/fechadas) com vencimento até o fim do mês

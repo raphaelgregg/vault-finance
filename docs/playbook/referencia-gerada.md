@@ -17,7 +17,7 @@ Cada página HTML, a rota limpa na Vercel (`vercel.json`), o módulo que a rende
 | Página | Menu | Rota | Módulo | Services |
 | --- | --- | --- | --- | --- |
 | `pages/assinaturas.html` | Assinaturas | `/assinaturas` | `js/modules/assinaturas.js` | `accounts`, `categories`, `creditCards`, `debtors`, `subscriptions` |
-| `pages/bancos.html` | Bancos | `/bancos` | `js/modules/bancos.js` | `accounts`, `balances`, `financeApi` |
+| `pages/bancos.html` | Bancos | `/bancos` | `js/modules/bancos.js` | `accounts`, `balances`, `bankOverview`, `financeApi`, `statement` |
 | `pages/cartoes.html` | Cartões | `/cartoes` | `js/modules/cartoes.js` | `accounts`, `categories`, `creditCards`, `debtors`, `financeApi` |
 | `pages/categorias.html` | Categorias | `/categorias` | `js/modules/categorias.js` | `categories` |
 | `pages/configuracoes.html` | Configurações | `/configuracoes` | `js/modules/configuracoes.js` | `auth`, `maintenance`, `preferences` |
@@ -149,7 +149,7 @@ Motor exigido: `node >=24`.
 | Pasta | Arquivos |
 | --- | --- |
 | `tests/model/` | 8 |
-| `tests/services/` | 41 |
+| `tests/services/` | 42 |
 | `tests/rules/` | 1 |
 | `tests/integration/` | 12 |
 | `tests/e2e/` | 21 |
