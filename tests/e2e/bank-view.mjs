@@ -21,7 +21,8 @@ const { page } = app;
 let step = 'início';
 const log = (name) => { step = name; console.info(`  · ${name}`); };
 const card = async (label) => (await page.locator('article.card', { has: page.getByText(label, { exact: true }) }).first().locator('.card__value').innerText()).trim();
-const detail = async () => (await page.locator('#bank-detail').innerText()).replace(/\s+/g, ' ');
+const detail = async () => (await page.locator('#bank-area').innerText()).replace(/\s+/g, ' ');
+const pickBank = (key) => page.locator(`#bank-switch .bank-chip[data-bank="${key}"]`).click();
 const money = (v) => new RegExp(`R\\$\\s?${v.replace('.', '\\.')}`);
 
 try {
@@ -52,35 +53,46 @@ try {
   assert.match(await card('Disponível (contas)'), money('1.700,00'));
   assert.match(await card('Investido'), money('5.300,00'));
 
-  log('Visão por banco sem seleção: Nubank agrupa corrente + CDI (instituição com grafia diferente) e Itaú à parte');
-  const overviewTable = (await page.locator('#bank-section').innerText()).replace(/\s+/g, ' ');
-  assert.match(overviewTable, /Nubank\s*2\s*R\$\s?1\.500,00\s*R\$\s?5\.300,00\s*R\$\s?6\.800,00/);
-  assert.match(overviewTable, /Itaú\s*1\s*R\$\s?200,00\s*R\$\s?0,00\s*R\$\s?200,00/);
+  log('seletor de banco: chips com "Todos os bancos" marcado e um cartão por banco (Nubank agrupa corrente + CDI)');
+  assert.equal(await page.locator('#bank-switch .bank-chip[aria-pressed="true"]').innerText().then((t) => t.split('\n')[0]), 'Todos os bancos');
+  const nubankCard = (await page.locator('#bank-cards .bank-card[data-bank="nubank"]').innerText()).replace(/\s+/g, ' ');
+  assert.match(nubankCard, /Nubank 2 contas R\$\s?6\.800,00/);
+  assert.match(nubankCard, /Disponível \(contas\) R\$\s?1\.500,00/);
+  assert.match(nubankCard, /Investido R\$\s?5\.300,00/);
+  const itauCard = (await page.locator('#bank-cards .bank-card[data-bank="itau"]').innerText()).replace(/\s+/g, ' ');
+  assert.match(itauCard, /Itaú 1 conta R\$\s?200,00/);
 
-  log('escolher o Nubank: só as contas dele, com disponível/investido/total e resultado do mês');
-  await page.selectOption('#bank-select', { label: 'Nubank' });
+  log('escolher o Nubank: KPIs e lista de contas passam a ser só dele; detalhe em listas');
+  await pickBank('nubank');
   await page.waitForSelector('#bank-detail', { timeout: 30000 });
+  assert.equal(await page.locator('#bank-cards').count(), 0, 'cartões por banco somem com um banco escolhido');
+  assert.match(await card('Saldo total'), money('6.800,00'));
+  assert.match(await card('Disponível (contas)'), money('1.500,00'));
+  assert.match(await card('Investido'), money('5.300,00'));
+  assert.match(await card('Resultado — ' + new Date().toISOString().slice(5, 7) + '/' + new Date().toISOString().slice(0, 4)), money('800,00'));
+  const accountsTable = (await page.locator('#page-content table').last().innerText()).replace(/\s+/g, ' ');
+  assert.ok(accountsTable.includes('CDI 100') && accountsTable.includes('Conta'));
+  assert.equal(accountsTable.includes('Itaú'), false, 'conta de outro banco na lista');
   let d = await detail();
-  assert.match(d, /Disponível no banco R\$\s?1\.500,00/);
-  assert.match(d, /Investido no banco R\$\s?5\.300,00/);
-  assert.match(d, /Total no banco R\$\s?6\.800,00/);
-  assert.match(d, /Recebido R\$\s?800,00 − pago R\$\s?0,00/);
-  assert.ok(d.includes('CDI 100') && d.includes('Conta'));
   assert.equal(d.includes('Itaú'), false, 'conta de outro banco apareceu no detalhe');
   assert.ok(d.includes('Salário do mês'), 'receita nas últimas movimentações');
-  assert.ok(d.includes('(entre contas do banco)'), 'aporte entre contas do mesmo banco marcado como interno');
+  assert.equal((d.match(/Entre contas do banco/g) ?? []).length, 1, 'aporte entre contas do banco aparece uma vez');
   assert.ok(d.includes('Aluguel pendente'), 'vencimento próximo');
   assert.ok(d.includes('Reserva de emergência'), 'meta ligada ao CDI');
-  assert.match(d, /R\$\s?5\.300,00 \/ R\$\s?10\.000,00/);
+  assert.match(d, /R\$\s?5\.300,00 de R\$\s?10\.000,00/);
+  assert.equal(await page.locator('#bank-cards-panel').count(), 0, 'seção de cartões vazia não é desenhada');
+  assert.equal(await page.locator('#bank-series').count(), 0, 'um único mês com movimento não gera "Resultado por mês"');
   assert.equal(d.includes('null'), false, 'texto "null" solto na tela');
 
   log('trocar para o Itaú e voltar a "Todos os bancos"');
-  await page.selectOption('#bank-select', { label: 'Itaú' });
-  await page.waitForFunction(() => /Total no banco\s*R\$\s?200,00/.test(document.querySelector('#bank-detail')?.innerText.replace(/\s+/g, ' ') ?? ''), null, { timeout: 30000 });
+  await pickBank('itau');
+  await page.waitForFunction(() => /Itaú/.test(document.querySelector('#bank-switch [aria-pressed="true"]')?.innerText ?? '') && !!document.querySelector('#bank-detail'), null, { timeout: 30000 });
+  assert.match(await card('Saldo total'), money('200,00'));
   d = await detail();
   assert.equal(d.includes('CDI 100'), false);
-  await page.selectOption('#bank-select', '');
-  await page.waitForFunction(() => !document.querySelector('#bank-detail'));
+  await pickBank('');
+  await page.waitForSelector('#bank-cards', { timeout: 30000 });
+  assert.match(await card('Saldo total'), money('7.000,00'));
 
   log('Dashboard: total 7.000,00, disponível 1.700,00, investido 5.300,00');
   await page.goto(`${app.base}/pages/dashboard.html`);
@@ -89,6 +101,7 @@ try {
   assert.match(hero, /R\$\s?7\.000,00/);
   assert.match(hero, /Disponível \(contas\) R\$\s?1\.700,00/);
   assert.match(hero, /Investido R\$\s?5\.300,00/);
+  assert.equal(await page.locator('.hero__value').evaluate((e) => e.getBoundingClientRect().height < 70), true, 'valor do saldo não deve quebrar em duas linhas');
 
   assert.deepEqual(app.problems, [], `problemas no console: ${app.problems.join(' | ')}`);
   console.info('E2E visão por banco OK');

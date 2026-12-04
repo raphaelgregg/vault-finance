@@ -102,13 +102,16 @@ describe('bankOverview (puro)', () => {
     assert.equal(o.series[5].resultCents, 380000);
   });
 
-  it('lançamentos recentes: só do banco, mais novos primeiro, transferência entre contas do banco marcada como interna', () => {
+  it('lançamentos recentes: só do banco, mais novos primeiro, transferência entre contas do banco aparece uma vez e marcada como interna', () => {
     const o = bankOverview(base);
     assert.ok(o.recent.every((r) => ['nc', 'n100', 'n120'].includes(r.accountId)));
     assert.equal(o.recent[0].date, '2026-12-03');
     const internal = o.recent.filter((r) => r.internal);
-    assert.equal(internal.length, 2); // as duas pontas de nc → n100
-    assert.ok(internal.every((r) => r.id === 't1'));
+    assert.equal(internal.length, 1); // as duas pontas de nc → n100 viram UMA linha (a entrada, no CDI)
+    assert.equal(internal[0].id, 't1');
+    assert.equal(internal[0].accountId, 'n100');
+    assert.equal(internal[0].accountLabel, 'nubank — CDI 100'); // rótulo usa a grafia da própria conta
+    assert.equal(o.recent.filter((r) => r.id === 't1').length, 1);
     const fromOther = o.recent.find((r) => r.id === 't2'); // veio do Itaú: não é interna
     assert.equal(fromOther.internal, false);
     assert.equal(fromOther.accountId, 'nc');

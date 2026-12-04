@@ -1,0 +1,79 @@
+/* Bancos: seletor de banco (chips), cartões por banco, barra disponível × investido e listas do detalhe.
+   Só tokens de variables.css (o tema escuro vem junto). */
+
+/* ---------- Seletor de banco ---------- */
+.bank-switch { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.bank-chip {
+  display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 44px;
+  padding: var(--space-2) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md);
+  background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.bank-chip:hover { border-color: var(--brand-500); }
+.bank-chip__name { font-size: var(--fs-md); font-weight: 600; }
+.bank-chip__value { font-size: var(--fs-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.bank-chip[aria-pressed="true"] { background: var(--brand-600); border-color: var(--brand-600); color: var(--text-inverse); }
+.bank-chip[aria-pressed="true"] .bank-chip__value { color: rgba(255, 255, 255, 0.85); }
+
+/* ---------- Indicadores do escopo ---------- */
+.kpi-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+
+/* ---------- Barra disponível × investido ---------- */
+.split-wrap { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.split { display: flex; height: 8px; border-radius: var(--radius-pill); background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; }
+.split__seg { display: block; height: 100%; }
+.split__seg--available { background: var(--brand-500); }
+.split__seg--invested { background: var(--info); }
+.split__legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: var(--fs-sm); color: var(--text-muted); }
+.split__item { display: inline-flex; align-items: baseline; gap: var(--space-1); }
+.split__item strong { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.split__dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; align-self: center; }
+.split__dot--available { background: var(--brand-500); }
+.split__dot--invested { background: var(--info); }
+
+/* ---------- Cartões por banco (visão geral) ---------- */
+.bank-cards { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.bank-card {
+  display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); text-align: left; font: inherit; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); cursor: pointer; min-width: 0;
+}
+.bank-card:hover { border-color: var(--brand-500); }
+.bank-card__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+.bank-card__name { font-weight: 600; font-size: var(--fs-md); overflow-wrap: anywhere; }
+.bank-card__meta { font-size: var(--fs-xs); color: var(--text-muted); white-space: nowrap; }
+.bank-card__total { font-size: var(--fs-xl); font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+
+/* ---------- Detalhe do banco: 2 colunas no desktop, 1 no celular ---------- */
+.bank-grid { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+.bank-grid__main, .bank-grid__side { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+
+/* Listas de linhas (substituem tabelas pequenas): título + detalhe à esquerda, valor à direita. */
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows__item { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-4); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); }
+.rows__item:last-child { border-bottom: 0; }
+.rows__main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.rows__main .progress { margin-top: var(--space-2); }
+.rows__title { font-weight: 500; overflow-wrap: anywhere; }
+.rows__sub { font-size: var(--fs-sm); color: var(--text-muted); }
+.rows__value { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rows__value--income { color: var(--income); }
+.rows__value--expense { color: var(--expense); }
+.rows__empty { padding: var(--space-4); color: var(--text-muted); }
+
+/* Cabeçalhos de painel que quebram linha em vez de espremer o título ao lado dos botões. */
+.panel__header--wrap { flex-wrap: wrap; }
+
+@media (max-width: 1024px) {
+  .bank-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .panel__header--wrap .topbar__spacer, .panel__header--wrap .card__icon { display: none; }
+  .panel__header--wrap > div:first-child { flex: 1 1 100%; }
+  #bank-header .btn { flex: 1 1 auto; justify-content: center; }
+  /* Chips numa faixa rolável (não empilham em dezenas de linhas) e indicadores em 2 colunas compactas. */
+  .bank-switch { flex-wrap: nowrap; overflow-x: auto; padding-bottom: var(--space-1); scroll-snap-type: x proximity; }
+  .bank-chip { flex: 0 0 auto; scroll-snap-align: start; }
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+  .kpi-grid .card__value { font-size: var(--fs-lg); }
+  .kpi-grid .card__hint { display: none; }
+  .bank-cards { grid-template-columns: minmax(0, 1fr); }
+}

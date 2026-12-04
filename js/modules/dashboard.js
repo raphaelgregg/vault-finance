@@ -3,6 +3,7 @@
  * Sem dado real mostra zeros/estado vazio; nada é DEMO.
  */
 import { brMonthInput } from '../components/date-input.js';
+import { splitBar } from '../components/split-bar.js';
 import { el, refreshIcons } from '../components/dom.js';
 import { statCard, panelHeader, emptyBlock, dataTable, formatDate, formatMonth, mount } from '../components/form-kit.js';
 import { loadDashboard, formatCents, DASHBOARD_SOURCES } from '../services/dashboard.js';
@@ -121,11 +122,8 @@ function draw(container, data, rerender) {
       el('div', { class: 'card__head' }, [el('span', { text: 'Saldo total' })]),
       el('div', { class: 'card__value hero__value', text: money(data.totalBalanceCents) }),
       el('p', { class: 'hero__sub', text: data.accountCount === null ? unavailable : `${data.accountCount} conta(s) ativa(s), hoje` }),
-      el('p', { class: 'hero__sub', id: 'dashboard-breakdown' }, [
-        el('span', { text: `Disponível (contas) ${money(data.availableBalanceCents)}` }),
-        el('span', { text: `Investido ${money(data.investedBalanceCents)}` }),
-      ]),
-      el('p', { class: 'hero__sub' }, [
+      data.availableBalanceCents === null ? null : el('div', { class: 'hero__split', id: 'dashboard-breakdown' }, [splitBar(data.availableBalanceCents, data.investedBalanceCents)]),
+      el('p', { class: 'hero__sub hero__sub--muted' }, [
         el('span', { text: `Livre ${money(data.freeBalanceCents)}` }),
         el('span', { text: `Vinculado a metas ${money(data.linkedGoalsCents)}` }),
       ]),

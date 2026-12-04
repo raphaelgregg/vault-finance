@@ -9,10 +9,10 @@ import { brDateInput } from '../components/date-input.js';
 import { el, $, toast, refreshIcons } from '../components/dom.js';
 import { openModal, closeModal } from '../components/modal.js';
 import { createStatCard } from '../components/stat-card.js';
-import { formatCentsInput, clearErrors, showFormErrors as showErrors, dataTable } from '../components/form-kit.js';
+import { formatCentsInput, clearErrors, showFormErrors as showErrors } from '../components/form-kit.js';
 import { accountLabel } from '../core/model.js';
-import { balanceBreakdownCents, institutionGroups } from '../core/aggregates.js';
-import { renderBankOverview } from '../components/bank-overview-view.js';
+import { balanceBreakdownCents, institutionGroups, institutionKey } from '../core/aggregates.js';
+import { renderBankSwitch, renderBankCards, renderBankPanels } from '../components/bank-overview-view.js';
 import { loadBankOverview } from '../services/bankOverview.js';
 import { describeEntry, ENTRY_LABELS } from '../services/statement.js';
 import { newOperationId } from '../services/financeApi.js';
@@ -114,32 +114,19 @@ function selectBank(key) {
   if (key) loadBankDetail(); else { bankRequest += 1; renderPage(pageRoot); }
 }
 
-/** Painel "Visão por banco": seletor + resumo por banco (tabela) ou o detalhe do banco escolhido. */
-function createBankSection() {
-  const groups = derived ? institutionGroups(accountsCache, derived.balances) : [];
-  const select = el('select', { id: 'bank-select', 'aria-label': 'Banco', onChange: (e) => selectBank(e.target.value) }, [
-    el('option', { value: '', text: 'Todos os bancos' }),
-    ...groups.map((g) => el('option', { value: g.key, text: g.name, ...(g.key === selectedBank ? { selected: 'selected' } : {}) })),
-  ]);
+/** Grupos de bancos (contas ativas por instituição) com os saldos derivados; [] enquanto o saldo não foi calculado. */
+function bankGroups() {
+  return derived ? institutionGroups(accountsCache, derived.balances) : [];
+}
+
+/** A conta aparece na lista quando não há banco escolhido ou ela é do banco escolhido. */
+const inScope = (account) => !selectedBank || institutionKey(account.institution) === selectedBank;
+
+/** Área do banco escolhido (abaixo dos KPIs): estados de carregamento/erro ou as listas do banco. `aria-live` anuncia a troca. */
+function createBankDetail() {
   let body;
-  if (!derived) {
-    body = el('p', { class: 'card__hint', role: 'status', text: 'Disponível depois que o saldo atual for calculado.' });
-  } else if (!selectedBank) {
-    body = groups.length
-      ? dataTable({
-        columns: [
-          { key: 'name', label: 'Banco' },
-          { key: 'accountCount', label: 'Contas', numeric: true },
-          { key: 'availableCents', label: 'Disponível', numeric: true, render: (v) => formatCents(v) },
-          { key: 'investedCents', label: 'Investido', numeric: true, render: (v) => formatCents(v) },
-          { key: 'totalCents', label: 'Total', numeric: true, render: (v) => formatCents(v) },
-        ],
-        rows: groups, compact: true, stack: true,
-        actions: (g) => [el('button', { type: 'button', class: 'btn btn--secondary', 'aria-label': `Ver ${g.name}`, onClick: () => selectBank(g.key), text: 'Ver banco' })],
-      })
-      : el('p', { class: 'card__hint', role: 'status', text: 'Nenhuma conta ativa.' });
-  } else if (!bankDetail || bankDetail.loading) {
-    body = el('p', { class: 'card__hint', role: 'status', text: 'Carregando a visão do banco…' });
+  if (!bankDetail || bankDetail.loading) {
+    body = el('p', { class: 'card__hint', role: 'status', text: 'Carregando os dados do banco…' });
   } else if (bankDetail.error) {
     body = el('div', { class: 'notice', role: 'alert' }, [
       el('span', { text: bankDetail.error }),
@@ -151,25 +138,13 @@ function createBankSection() {
       : null;
     body = el('div', {}, [
       truncated,
-      renderBankOverview(bankDetail.overview, {
+      renderBankPanels(bankDetail.overview, {
         describe: (entry) => describeEntry(entry, bankDetail.lookups),
         labelOfKind: (kind) => ENTRY_LABELS[kind] ?? kind,
       }),
     ].filter(Boolean));
   }
-  return el('section', { class: 'panel', id: 'bank-section' }, [
-    el('div', { class: 'panel__header' }, [
-      el('span', { class: 'card__icon' }, [el('i', { 'data-lucide': 'building-2', 'aria-hidden': 'true' })]),
-      el('div', {}, [
-        el('h2', { text: 'Visão por banco' }),
-        el('p', { class: 'card__hint', text: 'Escolha um banco para ver só as contas dele: disponível × investido, resultado, movimentações, vencimentos, cartões e metas.' }),
-      ]),
-      el('div', { class: 'topbar__spacer' }),
-      el('label', { class: 'card__hint', for: 'bank-select', text: 'Banco ' }),
-      select,
-    ]),
-    el('div', { class: ['panel__body', selectedBank && bankDetail?.overview ? '' : 'panel__body--flush'].filter(Boolean).join(' ') }, [body]),
-  ]);
+  return el('div', { 'aria-live': 'polite', id: 'bank-area' }, [body]);
 }
 
 /**
@@ -193,10 +168,13 @@ function describeBalanceError(error) {
 
 /** Renderiza a página completa. */
 function renderPage(container) {
-  const stats = computeStats();
+  const groups = bankGroups();
+  if (selectedBank && derived && !groups.some((g) => g.key === selectedBank)) { selectedBank = ''; bankDetail = null; } // banco sumiu (conta arquivada/excluída)
+  const stats = computeStats(groups);
+  const scopeName = groups.find((g) => g.key === selectedBank)?.name ?? '';
 
-  const header = el('section', { class: 'panel' }, [
-    el('div', { class: 'panel__header' }, [
+  const header = el('section', { class: 'panel', id: 'bank-header' }, [
+    el('div', { class: 'panel__header panel__header--wrap' }, [
       el('span', { class: 'card__icon' }, [el('i', { 'data-lucide': 'landmark', 'aria-hidden': 'true' })]),
       el('div', {}, [
         el('h2', { text: 'Bancos e contas' }),
@@ -219,14 +197,29 @@ function renderPage(container) {
     ]),
   ]);
 
-  const cards = el('div', { class: 'grid grid--cards' }, [
+  const scopeHint = (all, bank) => (selectedBank ? bank : all);
+  const overview = bankDetail?.overview ?? null;
+  const cards = el('div', { class: 'grid grid--cards kpi-grid', id: 'bank-kpis' }, [
     createStatCard('Saldo total', stats.totalBalance === null ? '—' : formatCents(stats.totalBalance), 'wallet', 'income', derived
-      ? 'Patrimônio: disponível + investido (contas ativas)'
+      ? scopeHint('Patrimônio: disponível + investido', `Só as contas do ${scopeName}`)
       : (balanceError ? 'Saldo atual indisponível (veja o aviso abaixo)' : 'Saldo atual ainda não calculado. Use "Calcular saldo atual".')),
-    createStatCard('Disponível (contas)', stats.available === null ? '—' : formatCents(stats.available), 'banknote', 'income', 'Saldo das contas ativas, sem investimentos'),
-    createStatCard('Investido', stats.invested === null ? '—' : formatCents(stats.invested), 'trending-up', null, 'Saldo das contas de investimento (fora da conta corrente)'),
-    createStatCard('Contas ativas', String(stats.activeCount), 'landmark', null, 'Contas com status "ativo"'),
+    createStatCard('Disponível (contas)', stats.available === null ? '—' : formatCents(stats.available), 'banknote', 'income', 'Contas, sem investimentos'),
+    createStatCard('Investido', stats.invested === null ? '—' : formatCents(stats.invested), 'trending-up', null, 'Fora da conta corrente'),
+    selectedBank
+      ? createStatCard(`Resultado — ${overview ? overview.month.slice(5) + '/' + overview.month.slice(0, 4) : 'mês'}`, overview ? `${overview.result.resultCents < 0 ? '−' : ''}${formatCents(Math.abs(overview.result.resultCents))}` : '—', 'scale',
+        overview ? (overview.result.resultCents < 0 ? 'expense' : 'income') : null,
+        overview ? `Recebido ${formatCents(overview.result.incomeCents)} − pago ${formatCents(overview.result.expenseCents)}` : 'Carregando…')
+      : createStatCard('Contas ativas', String(stats.activeCount), 'landmark', null, 'Contas com status "ativo"'),
   ]);
+
+  // Escopo: chips só quando há mais de um banco; sem banco escolhido → cartões por banco; com banco → listas dele.
+  const switcher = groups.length > 1
+    ? renderBankSwitch({ groups, selectedKey: selectedBank, totalCents: stats.totalBalance, onSelect: selectBank })
+    : null;
+  const scopeBody = !derived || groups.length < 2 ? null
+    : selectedBank ? createBankDetail()
+      : renderBankCards({ groups, onSelect: selectBank });
+  const shown = visibleAccounts();
 
   const table = createAccountsTable();
 
@@ -248,21 +241,22 @@ function renderPage(container) {
 
   const nodes = [
     header,
+    switcher,
     cards,
     limitNotice,
     balanceErrorNotice,
     balanceNotice,
     orphanNotice,
-    createBankSection(),
+    scopeBody,
     el('section', { class: 'panel' }, [
-      el('div', { class: 'panel__header' }, [
-        el('h2', { text: 'Contas cadastradas' }),
+      el('div', { class: 'panel__header panel__header--wrap' }, [
+        el('h2', { text: selectedBank ? `Contas — ${scopeName}` : 'Contas cadastradas' }),
         el('div', { class: 'topbar__spacer' }),
         el('label', { class: 'form__check' }, [
           el('input', { type: 'checkbox', id: 'show-archived-accounts', ...(showArchived ? { checked: 'checked' } : {}), onChange: (e) => { showArchived = e.target.checked; renderPage(pageRoot); } }),
           el('span', { text: ' Mostrar arquivadas' }),
         ]),
-        el('span', { class: 'badge', text: `${accountsCache.length} registro${accountsCache.length !== 1 ? 's' : ''}` }),
+        el('span', { class: 'badge', text: `${shown.length} registro${shown.length !== 1 ? 's' : ''}` }),
       ]),
       el('div', { class: 'panel__body panel__body--flush' }, [table]),
     ]),
@@ -272,13 +266,19 @@ function renderPage(container) {
   refreshIcons();
 }
 
-/** Computa estatísticas rápidas. */
-function computeStats() {
-  const activeAccounts = accountsCache.filter((a) => a.status === 'active');
+/** Computa estatísticas rápidas (do banco escolhido, quando há um; senão de todas as contas ativas). */
+function computeStats(groups = []) {
+  const scoped = accountsCache.filter(inScope);
+  const activeAccounts = scoped.filter((a) => a.status === 'active');
   // Saldo total: SÓ o derivado das movimentações (com estornos). Sem ele, indisponível (null) — nunca a soma dos saldos de abertura.
   const totalBalance = derived ? activeAccounts.reduce((sum, acc) => sum + (derived.balances.get(acc.id) ?? 0), 0) : null;
-  const breakdown = derived ? balanceBreakdownCents(accountsCache, derived.balances) : null;
-  return { totalBalance, available: breakdown?.availableCents ?? null, invested: breakdown?.investedCents ?? null, activeCount: activeAccounts.length };
+  const breakdown = derived ? balanceBreakdownCents(scoped, derived.balances) : null;
+  return { totalBalance, available: breakdown?.availableCents ?? null, invested: breakdown?.investedCents ?? null, activeCount: activeAccounts.length, groups };
+}
+
+/** Contas exibidas na tabela: respeita "Mostrar arquivadas" e o banco escolhido. */
+function visibleAccounts() {
+  return accountsCache.filter(inScope).filter((a) => showArchived || a.status !== 'archived');
 }
 
 /** Cria a tabela de contas. */
@@ -311,7 +311,7 @@ function createAccountsTable() {
     el('th', { text: 'Ações' }),
   ]);
 
-  const shownAccounts = showArchived ? accountsCache : accountsCache.filter((a) => a.status !== 'archived');
+  const shownAccounts = visibleAccounts();
   const bodyWithActions = shownAccounts.map((account) =>
     el('tr', {}, [
       ...columns.map((column) => {

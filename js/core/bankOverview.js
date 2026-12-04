@@ -70,13 +70,19 @@ export function bankOverview({
   const result = periodResult(bankIncomes, bankExpenses, bounds?.start ?? null, bounds?.end ?? null);
   const series = monthlySeries(bankIncomes, bankExpenses, addMonths(month, -(SERIES_MONTHS - 1)), month);
 
-  // Últimos lançamentos que contaram no saldo (mais recentes primeiro); transferência entre contas do mesmo banco é interna.
+  // Últimos lançamentos que contaram no saldo (mais recentes primeiro).
+  // Transferência entre duas contas do mesmo banco tem duas pontas: vira UMA linha (a entrada), marcada como interna.
+  const labelById = new Map(accountRows.map((a) => [a.id, a.label]));
   const recent = entries
     .filter((e) => e.counts && e.role === 'effective' && e.date)
     .map((e, order) => {
       const transfer = e.collection === 'transfers' ? transferById.get(e.id) : null;
-      return { ...e, order, internal: Boolean(transfer && ids.has(transfer.fromAccountId) && ids.has(transfer.toAccountId)) };
+      return {
+        ...e, order, accountLabel: labelById.get(e.accountId) ?? '',
+        internal: Boolean(transfer && ids.has(transfer.fromAccountId) && ids.has(transfer.toAccountId)),
+      };
     })
+    .filter((e) => !(e.internal && e.deltaCents < 0))
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.order - a.order))
     .slice(0, RECENT_LIMIT);
 

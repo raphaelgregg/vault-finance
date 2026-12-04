@@ -15,7 +15,15 @@
 .hero { display: grid; grid-template-columns: minmax(280px, 1fr) 1.6fr; gap: var(--space-6); align-items: stretch; }
 .hero__main { background: var(--hero-bg); color: #fff; border: 0; border-radius: var(--radius-lg); padding: var(--space-6); box-shadow: var(--shadow-md); justify-content: center; }
 .hero__main .card__head { color: rgba(255, 255, 255, 0.85); font-size: var(--fs-md); }
-.hero__value { font-size: clamp(2.25rem, 5vw, 3.25rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; }
+.hero__value { white-space: nowrap; font-size: clamp(1.75rem, 3.4vw, 2.5rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; }
+.hero__split { margin-top: var(--space-2); }
+.hero__split .split { background: rgba(255, 255, 255, 0.18); border-color: transparent; }
+.hero__split .split__seg--available { background: #ffffff; }
+.hero__split .split__seg--invested { background: #8fd3b4; }
+.hero__split .split__legend, .hero__split .split__item strong { color: #fff; }
+.hero__split .split__dot--available { background: #ffffff; }
+.hero__split .split__dot--invested { background: #8fd3b4; }
+.hero__sub--muted { opacity: 0.8; }
 .hero__sub { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--fs-sm); color: rgba(255, 255, 255, 0.85); }
 .hero__stats { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5) var(--space-6); align-content: center; }
 .stat { min-width: 0; display: flex; flex-direction: column; gap: 2px; border-left: 2px solid var(--border); padding-left: var(--space-4); }
