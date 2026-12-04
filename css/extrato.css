@@ -1,0 +1,12 @@
+/* Extrato auditável por conta (VF-FEAT-02). Só layout; cores vêm dos tokens. */
+.stmt-controls { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-end; margin-bottom: var(--space-4); }
+.stmt-controls .field { margin: 0; min-width: 160px; }
+.stmt-controls .field--check { display: flex; align-items: center; gap: var(--space-2); }
+.stmt-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-4); }
+.stmt-notes { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-3); }
+.stmt-ok { padding: var(--space-3); border: 1px solid var(--income); border-radius: var(--radius-sm); color: var(--income); font-size: var(--fs-sm); }
+.stmt-table .row-muted td { color: var(--text-muted); font-style: italic; }
+.stmt-table .row-edge td { font-weight: 600; background: var(--surface-2); }
+.stmt-table td.in { color: var(--income); }
+.stmt-table td.out { color: var(--expense); }
+.stmt-table .row-muted td.in, .stmt-table .row-muted td.out { color: inherit; }

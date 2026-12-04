@@ -20,6 +20,10 @@ Rota `/bancos`. Coleção `users/{uid}/accounts`.
 - **Saldo inicial** (de abertura) é sempre visível. O **saldo atual** é derivado (`accountBalances`) e calculado **sob demanda** por botão, para poupar a cota de leituras (`loadBalances`, `js/services/balances.js`).
 - Se a leitura dos movimentos foi negada ou truncada, a tela mostra **"saldo indisponível"** em vez de um número errado (fail-closed).
 
+## Extrato
+
+Cada conta tem o botão **Extrato** (`/extrato?conta=<id>`): todas as movimentações que compõem o saldo, para auditar — ver [Extrato da conta](doc:extrato). Quando um estorno de lançamento anterior à data de abertura altera o saldo, a tela mostra o aviso `#reversal-adjustment-notice`.
+
 ## Ações
 
 | Ação | Onde acontece | Observação |

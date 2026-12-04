@@ -22,7 +22,8 @@ import {
   formatCents,
   parseMoneyToCents,
 } from '../services/transfers.js';
-import { createPager } from '../services/pager.js';
+import { createPager, loadUntilCovered } from '../services/pager.js';
+import { createAuditFilterFields, auditRange } from '../components/audit-filters.js';
 import { createPagerFooter } from '../components/pager-footer.js';
 import { listAccounts } from '../services/accounts.js';
 import { accountLabel, isAccountLinkedGoal, goalSavedCents } from '../core/model.js';
@@ -51,7 +52,7 @@ let reversedGoalTxIds = new Set(); // movimentos de meta já estornados (VF-ARQ-
 let reversalsUnknown = false; // leitura de estornos negada (Rules antigas): estornos DESCONHECIDOS → modo limitado de metas
 let currentTransferEdit = null;
 const GOAL_PREFIX = 'goal:'; // valor das opções de meta nos selects (contas usam o próprio id)
-let currentFilter = { status: 'all', month: null };
+let currentFilter = { status: 'all', month: null, accountId: null, days: null };
 
 /** Render principal do módulo. */
 export async function render(container, { user }) {
@@ -263,16 +264,36 @@ function createFilterBar() {
             },
           }, monthOptions.map((o) => el('option', { value: o.value, selected: currentFilter.month === o.value }, o.label))),
         ]),
+        ...createAuditFilterFields({ accounts: accountsCache, filter: currentFilter, onChange: onAuditFilterChange }),
       ]),
     ]),
   ]);
 }
 
-/** Retorna transferências filtradas. */
+/** Conta/período (VF-FEAT-02): o período carrega mais páginas até cobri-lo e redesenha; a conta só refiltra. */
+async function onAuditFilterChange(field) {
+  if (field === 'days' && currentFilter.days) {
+    await loadUntilCovered(pager, { dateField: 'date', from: auditRange(currentFilter).from });
+    transfersCache = pager.items;
+    renderPage(pageRoot);
+    return;
+  }
+  refreshTable();
+}
+
+/** true quando algum filtro está ativo. */
+function hasActiveTransferFilters() {
+  return currentFilter.status !== 'all' || Boolean(currentFilter.month) || Boolean(currentFilter.accountId) || Boolean(currentFilter.days);
+}
+
+/** Retorna transferências filtradas (a conta filtrada pode ser a origem OU o destino). */
 function getFilteredTransfers() {
+  const { from, to } = auditRange(currentFilter);
   return transfersCache.filter((transfer) => {
     if (currentFilter.status !== 'all' && transfer.status !== currentFilter.status) return false;
     if (currentFilter.month && !transfer.date?.startsWith(currentFilter.month)) return false;
+    if (currentFilter.accountId && transfer.fromAccountId !== currentFilter.accountId && transfer.toAccountId !== currentFilter.accountId) return false;
+    if (from && (typeof transfer.date !== 'string' || transfer.date < from || transfer.date > to)) return false;
     return true;
   });
 }
@@ -294,14 +315,14 @@ function createTransfersTable() {
     return el('div', { id: 'transfers-table-container', class: 'empty' }, [
       el('div', { class: 'empty__icon' }, [el('i', { 'data-lucide': 'arrow-left-right', 'aria-hidden': 'true' })]),
       el('p', { class: 'empty__title', text: 'Nenhuma transferência encontrada' }),
-      el('p', { class: 'empty__text', text: currentFilter.status !== 'all' || currentFilter.month
+      el('p', { class: 'empty__text', text: hasActiveTransferFilters()
         ? 'Tente ajustar os filtros acima.'
         : 'Transfira entre contas mantendo o histórico auditável e o patrimônio correto.' }),
-      (currentFilter.status !== 'all' || currentFilter.month) ? el('button', {
+      hasActiveTransferFilters() ? el('button', {
         type: 'button',
         class: 'btn btn--secondary',
         onClick: () => {
-          currentFilter = { status: 'all', month: null };
+          currentFilter = { status: 'all', month: null, accountId: null, days: null };
           refreshTable();
         },
         text: 'Limpar filtros',

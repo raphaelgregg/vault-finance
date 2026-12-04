@@ -34,7 +34,7 @@ Painel `#month-summary` acima dos filtros, para o **mês selecionado** (sem filt
 
 ## Tela
 
-Mesmo padrão de Receitas: filtros, ordenação, paginação por cursor. `listExpenses` ordena por `dueDate` crescente (vencimentos mais próximos primeiro). O orçamento mensal por categoria (ver [Orçamentos](doc:orcamentos)) soma despesas **não canceladas** pelo mês de **vencimento**.
+Mesmo padrão de Receitas (inclui os filtros de **conta** e **período em dias** — ver [Extrato](doc:extrato)): filtros, ordenação, paginação por cursor. `listExpenses` ordena por `dueDate` crescente (vencimentos mais próximos primeiro). O orçamento mensal por categoria (ver [Orçamentos](doc:orcamentos)) soma despesas **não canceladas** pelo mês de **vencimento**.
 
 ## Armadilhas
 

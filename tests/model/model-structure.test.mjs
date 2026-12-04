@@ -19,13 +19,13 @@ import * as cards from '../../js/core/model/cards.js';
 const PUBLIC_API = [
   'ACCOUNT_TYPES', 'CARD_STATUSES', 'CATEGORY_KIND_ERROR', 'DEBTOR_STATUSES', 'DEBT_STATUSES', 'GOAL_STATUSES',
   'GOAL_TRANSACTION_TYPES', 'INVOICE_STATUSES', 'RECURRENCES', 'REF_FIELDS', 'SCHEMAS', 'SUBSCRIPTION_PERIODICITIES',
-  'SUBSCRIPTION_STATUSES', 'accountBalances', 'accountLabel', 'addMonths', 'advanceChargeDate',
+  'SUBSCRIPTION_STATUSES', 'accountBalances', 'accountLabel', 'accountStatement', 'ledgerEntries', 'statementRange', 'addMonths', 'advanceChargeDate',
   'allocateLinkedGoalBalances', 'applyGoalTransaction', 'applyPaymentToDebtor', 'buildEntity', 'cardInvoicesSummary',
   'cardLimitUsage', 'cardMonthInvoice', 'centsToMoneyString', 'chargeAnchorDay', 'checkCategoryForMovement', 'clampDayInMonth', 'consolidationDeltaCents',
   'debtorMonthStatement', 'debtorObligations', 'debtorOverview', 'debtorPendingCents', 'filterMovements',
   'formatCents', 'goalProgressPercent', 'goalSavedCents', 'installmentPaymentState', 'invoiceDatesFor',
   'invoiceMonthForPurchase', 'invoiceTotalCents', 'isAccountLinkedGoal', 'isKindCompatible', 'isValidIsoDate',
-  'orphanMovements', 'parseMoneyToCents', 'pendingInstallmentsOfMonth', 'receivedByInstallment', 'splitInstallments',
+  'orphanMovements', 'parseMoneyToCents', 'pendingInstallmentsOfMonth', 'receivedByInstallment', 'reversalAdjustments', 'splitInstallments',
   'subscriptionAnnualCents', 'subscriptionMonthlyCents', 'sumAmounts', 'summarizeDebtors', 'summarizeSubscriptions',
   'validateEntity',
 ];

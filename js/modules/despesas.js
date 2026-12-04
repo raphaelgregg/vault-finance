@@ -26,7 +26,8 @@ import {
   formatCents,
   parseMoneyToCents,
 } from '../services/expenses.js';
-import { createPager } from '../services/pager.js';
+import { createPager, loadUntilCovered } from '../services/pager.js';
+import { createAuditFilterFields, auditRange } from '../components/audit-filters.js';
 import { createPagerFooter } from '../components/pager-footer.js';
 import { listCategories, categoryLabel } from '../services/categories.js';
 import { listAccounts } from '../services/accounts.js';
@@ -42,7 +43,7 @@ let expensesCache = [];
 let pager = null;
 let categoriesCache = [];
 let accountsCache = [];
-let currentFilter = { status: 'all', month: null, categoryId: null };
+let currentFilter = { status: 'all', month: null, categoryId: null, accountId: null, days: null };
 let monthData = null; // { month, items, truncated } | { month, failed } do mês exibido no resumo (VF-UX-01)
 let monthSeq = 0;
 
@@ -232,6 +233,7 @@ function createFilterBar() {
             ),
           ]),
         ]),
+        ...createAuditFilterFields({ accounts: accountsCache, filter: currentFilter, onChange: onAuditFilterChange }),
       ]),
     ]),
   ]);
@@ -244,12 +246,23 @@ function createFilterBar() {
  * únicos, sem índice composto novo).
  */
 function getFilteredExpenses() {
-  return filterMovements(filterSource(), currentFilter, { dateField: 'dueDate' });
+  return filterMovements(filterSource(), { ...currentFilter, ...auditRange(currentFilter) }, { dateField: 'dueDate' });
+}
+
+/** Conta/período (VF-FEAT-02): o período carrega mais páginas até cobri-lo e redesenha; a conta só refiltra. */
+async function onAuditFilterChange(field) {
+  if (field === 'days' && currentFilter.days) {
+    await loadUntilCovered(pager, { dateField: 'dueDate', from: auditRange(currentFilter).from });
+    expensesCache = [...pager.items].reverse();
+    renderPage(pageRoot);
+    return;
+  }
+  refreshTable();
 }
 
 /** true quando algum filtro de status/mês/categoria está ativo. */
 function hasActiveFilters() {
-  return currentFilter.status !== 'all' || Boolean(currentFilter.month) || Boolean(currentFilter.categoryId);
+  return currentFilter.status !== 'all' || Boolean(currentFilter.month) || Boolean(currentFilter.categoryId) || Boolean(currentFilter.accountId) || Boolean(currentFilter.days);
 }
 
 /** Atualiza apenas a tabela. */
@@ -276,7 +289,7 @@ function createExpensesTable() {
         type: 'button',
         class: 'btn btn--secondary',
         onClick: () => {
-          currentFilter = { status: 'all', month: null, categoryId: null };
+          currentFilter = { status: 'all', month: null, categoryId: null, accountId: null, days: null };
           refreshTable();
         },
         text: 'Limpar filtros',

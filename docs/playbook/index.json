@@ -452,7 +452,7 @@
      "id": "saldo-derivado",
      "heading": "Saldo derivado",
      "level": 2,
-     "md": "`accountBalances` (`js/core/model/ledger.js:62`) calcula, por conta:\n\n```\nsaldo = saldo de abertura (initialBalanceCents)\n      + receitas recebidas (received)       − despesas pagas (paid)\n      + transferências confirmadas recebidas − enviadas\n      + recebimentos de devedores (debtPayments)\n      − aportes em metas + resgates (goalTransactions)\n      − faturas de cartão pagas com a conta\n```\n\n- Transferência pendente ou cancelada não move dinheiro.\n- Se a conta tem `openingDate`, só movimentos **a partir** dela entram (o saldo de abertura já inclui o anterior).\n- Recebimento de devedor e movimento de meta não têm status: quando estornados (documento em `reversals`) deixam de contar.\n- `orphanMovements` aponta movimentos cuja conta não existe mais (o dinheiro \"some\" do saldo; a interface avisa).\n\nO mesmo cálculo roda no cliente (dashboard, bancos) e no servidor (`ctx.balanceOf`, `server/finance/core.mjs:198`), que lê dentro da transação as 8 fontes de movimento."
+     "md": "`accountBalances` (`js/core/model/ledger.js`) calcula, por conta — a partir do **razão** `ledgerEntries`, fonte única também do [Extrato](doc:extrato) (VF-FEAT-02):\n\n```\nsaldo = saldo de abertura (initialBalanceCents)\n      + receitas recebidas (received)       − despesas pagas (paid)\n      + transferências confirmadas recebidas − enviadas\n      + recebimentos de devedores (debtPayments)\n      − aportes em metas + resgates (goalTransactions)\n      − faturas de cartão pagas com a conta\n```\n\n- Transferência pendente ou cancelada não move dinheiro.\n- Se a conta tem `openingDate`, só movimentos **a partir** dela entram (o saldo de abertura já inclui o anterior).\n- Recebimento de devedor e movimento de meta não têm status: quando estornados (documento em `reversals`) deixam de contar.\n- `orphanMovements` aponta movimentos cuja conta não existe mais (o dinheiro \"some\" do saldo; a interface avisa).\n\nO mesmo cálculo roda no cliente (dashboard, bancos) e no servidor (`ctx.balanceOf`, `server/finance/core.mjs:198`), que lê dentro da transação as 8 fontes de movimento."
     },
     {
      "id": "operacoes-do-servidor",
@@ -702,6 +702,12 @@
      "md": "- **Saldo inicial** (de abertura) é sempre visível. O **saldo atual** é derivado (`accountBalances`) e calculado **sob demanda** por botão, para poupar a cota de leituras (`loadBalances`, `js/services/balances.js`).\n- Se a leitura dos movimentos foi negada ou truncada, a tela mostra **\"saldo indisponível\"** em vez de um número errado (fail-closed)."
     },
     {
+     "id": "extrato",
+     "heading": "Extrato",
+     "level": 2,
+     "md": "Cada conta tem o botão **Extrato** (`/extrato?conta=<id>`): todas as movimentações que compõem o saldo, para auditar — ver [Extrato da conta](doc:extrato). Quando um estorno de lançamento anterior à data de abertura altera o saldo, a tela mostra o aviso `#reversal-adjustment-notice`."
+    },
+    {
      "id": "acoes",
      "heading": "Ações",
      "level": 2,
@@ -799,7 +805,7 @@
      "id": "tela",
      "heading": "Tela",
      "level": 2,
-     "md": "Tabela com ordenação por coluna e filtro de texto (`table-tools`), barra de filtros (status, mês, categoria), badge com a contagem e **paginação por cursor** (`createPager`, `createPagerFooter`: \"carregar mais\"). `listIncomes` ordena por `expectedDate` decrescente."
+     "md": "Tabela com ordenação por coluna e filtro de texto (`table-tools`), barra de filtros (status, mês, categoria, **conta** e **período em dias** — VF-FEAT-02, ver [Extrato](doc:extrato)), badge com a contagem e **paginação por cursor** (`createPager`, `createPagerFooter`: \"carregar mais\"). `listIncomes` ordena por `expectedDate` decrescente."
     },
     {
      "id": "armadilhas",
@@ -859,7 +865,7 @@
      "id": "tela",
      "heading": "Tela",
      "level": 2,
-     "md": "Mesmo padrão de Receitas: filtros, ordenação, paginação por cursor. `listExpenses` ordena por `dueDate` crescente (vencimentos mais próximos primeiro). O orçamento mensal por categoria (ver [Orçamentos](doc:orcamentos)) soma despesas **não canceladas** pelo mês de **vencimento**."
+     "md": "Mesmo padrão de Receitas (inclui os filtros de **conta** e **período em dias** — ver [Extrato](doc:extrato)): filtros, ordenação, paginação por cursor. `listExpenses` ordena por `dueDate` crescente (vencimentos mais próximos primeiro). O orçamento mensal por categoria (ver [Orçamentos](doc:orcamentos)) soma despesas **não canceladas** pelo mês de **vencimento**."
     },
     {
      "id": "armadilhas",
@@ -913,6 +919,12 @@
      "heading": "Transferência com meta",
      "level": 2,
      "md": "A mesma tela aceita **metas** nos selects (\"Meta: nome (guardado …)\"): conta → meta é um **aporte** e meta → conta é um **resgate**, feitos pelo servidor (`goal.deposit`, `goal.withdraw`). Metas **vinculadas a uma conta** seguem o saldo dessa conta e não aceitam aporte/resgate. Ver [Metas](doc:metas)."
+    },
+    {
+     "id": "filtros",
+     "heading": "Filtros",
+     "level": 2,
+     "md": "Status, mês, **conta** (origem **ou** destino) e **período em dias** (VF-FEAT-02; o período carrega mais páginas até cobri-lo). Para o saldo corrido de uma conta, veja o [Extrato](doc:extrato)."
     },
     {
      "id": "armadilhas",
@@ -1325,6 +1337,75 @@
    ]
   },
   {
+   "id": "extrato",
+   "title": "Extrato da conta (auditoria de saldo)",
+   "category": "Funcionalidades",
+   "tags": [
+    "extrato",
+    "auditoria",
+    "saldo",
+    "estorno",
+    "período",
+    "csv",
+    "razão"
+   ],
+   "summary": "Extrato de uma conta com saldo corrido, período em dias ou todo o histórico, conciliação com o saldo atual e CSV — derivado do mesmo razão que calcula o saldo.",
+   "files": [
+    "pages/extrato.html",
+    "js/modules/extrato.js",
+    "js/services/statement.js",
+    "js/core/model/ledger.js",
+    "js/components/audit-filters.js",
+    "css/extrato.css"
+   ],
+   "page": "extrato",
+   "file": "docs/playbook/funcionalidades/29-extrato.md",
+   "sections": [
+    {
+     "id": "resumo",
+     "heading": "Resumo",
+     "level": 2,
+     "md": "Rota `/extrato?conta=<id>`, **fora do menu**: abre pelo botão \"Extrato\" de cada conta em *Bancos*. Somente leitura; nada é gravado."
+    },
+    {
+     "id": "para-que-serve",
+     "heading": "Para que serve",
+     "level": 2,
+     "md": "Mostrar **de onde vem o saldo** de uma conta: cada receita recebida, despesa paga, transferência (as duas pontas), recebimento de devedor, aporte/resgate de meta, fatura paga e estorno, com **saldo corrido**."
+    },
+    {
+     "id": "como-funciona",
+     "heading": "Como funciona",
+     "level": 2,
+     "md": "- **Uma só regra de saldo.** `ledgerEntries` (`js/core/model/ledger.js`) gera os lançamentos do razão; `accountBalances` (saldo) e `accountStatement` (extrato) derivam dele. O extrato não pode divergir do saldo.\n- **Período:** últimos 7/15/30/60/90 dias, outro número de dias ou **todo o período da conta**. O recorte é feito depois da leitura (`statementRange`), então o **saldo anterior** continua correto (abertura + tudo que contou antes).\n- **Leitura** (`loadAccountStatementData`, `js/services/statement.js`): por conta, só com igualdade em **um** campo (`accountId`, `fromAccountId`, `toAccountId`) — índices automáticos, **sem índice composto novo**. Teto de `READ_LIMIT` (1.000) por coleção; se atingido, a tela avisa e **não afirma conciliação**. Leitura negada ou com erro **não** exibe extrato parcial.\n- **Conciliação:** \"abertura + lançamentos que contam = saldo atual\". É uma identidade aritmética sobre a mesma lista (prova que a lista exibida explica o saldo); a verificação **independente** que recalcula do cru é a Central de validação (`js/core/integrity.js`)."
+    },
+    {
+     "id": "estornos-e-data-de-abertura",
+     "heading": "Estornos e data de abertura",
+     "level": 2,
+     "md": "- Receita, despesa, transferência e fatura estornadas **mudam de status** no servidor (a fatura perde `accountId`); recebimento de devedor e movimento de meta continuam gravados. Por isso o extrato lê `reversals` (por `accountId`, `fromAccountId` e `toAccountId`) e mostra **um par**: o original (data original) e a **compensação** (data do estorno).\n- Cada perna segue a regra de `openingDate` por conta própria. **Estornar hoje algo recebido antes da abertura reduz o saldo** (o dinheiro saiu da conta — antes da VF-FEAT-02 esse estorno não alterava o saldo). Com as duas datas dentro (ou fora) do período contado o efeito líquido é zero.\n- `reversalAdjustments` lista as contas afetadas; *Bancos* mostra o aviso `#reversal-adjustment-notice`. O servidor (`balanceOf`, `server/finance/core.mjs`) usa o mesmo razão (consulta também `reversals` por `fromAccountId`/`toAccountId`)."
+    },
+    {
+     "id": "tela",
+     "heading": "Tela",
+     "level": 2,
+     "md": "Cards (saldo anterior, entradas, saídas, saldo no fim do período, saldo atual), tabela com data, tipo, descrição, situação, entrada, saída e saldo, e link \"ver\" para a página do lançamento. Previstos/cancelados aparecem em cinza (**não contam**; podem ser ocultados); lançamentos anteriores à abertura também aparecem em cinza; lançamentos **sem data** entram no saldo anterior e são listados à parte. **Exportar CSV** (`statementToCsv`: valores com sinal e vírgula decimal)."
+    },
+    {
+     "id": "filtros-nas-listas",
+     "heading": "Filtros nas listas",
+     "level": 2,
+     "md": "Receitas, Despesas e Transferências ganharam **Conta** e **Período (últimos N dias)** (`js/components/audit-filters.js`, `filterMovements`, `loadUntilCovered`). O período carrega mais páginas até cobri-lo (teto de 30 páginas); em Transferências a conta vale para origem **ou** destino. Não têm saldo corrido: use o Extrato."
+    },
+    {
+     "id": "armadilhas",
+     "heading": "Armadilhas",
+     "level": 2,
+     "md": "- Mudou uma regra de saldo? Altere **só** `ledgerEntries`; `tests/model/statement.test.mjs` compara com a implementação anterior (oráculo) e com as propriedades do extrato.\n- Datas são texto ISO; períodos comparam texto (`AAAA-MM-DD`). Não use `Date` local.\n- Novo tipo de lançamento que move a conta? Inclua em `ledgerEntries`, em `describeEntry`/`ENTRY_LABELS` e na ficha."
+    }
+   ]
+  },
+  {
    "id": "testes",
    "title": "Testes",
    "category": "Testes",
@@ -1570,7 +1651,7 @@
      "id": "paginas-e-rotas",
      "heading": "Páginas e rotas",
      "level": 2,
-     "md": "Cada página HTML, a rota limpa na Vercel (`vercel.json`), o módulo que a renderiza e os services que ele importa.\n\n| Página | Menu | Rota | Módulo | Services |\n| --- | --- | --- | --- | --- |\n| `pages/assinaturas.html` | Assinaturas | `/assinaturas` | `js/modules/assinaturas.js` | `accounts`, `categories`, `creditCards`, `debtors`, `subscriptions` |\n| `pages/bancos.html` | Bancos | `/bancos` | `js/modules/bancos.js` | `accounts`, `balances`, `financeApi` |\n| `pages/cartoes.html` | Cartões | `/cartoes` | `js/modules/cartoes.js` | `accounts`, `categories`, `creditCards`, `debtors`, `financeApi` |\n| `pages/categorias.html` | Categorias | `/categorias` | `js/modules/categorias.js` | `categories` |\n| `pages/configuracoes.html` | Configurações | `/configuracoes` | `js/modules/configuracoes.js` | `auth`, `maintenance`, `preferences` |\n| `pages/dashboard.html` | Dashboard | `/dashboard` | `js/modules/dashboard.js` | `dashboard` |\n| `pages/despesas.html` | Despesas | `/despesas` | `js/modules/despesas.js` | `accounts`, `categories`, `expenses`, `financeApi`, `pager` |\n| `pages/devedores.html` | Devedores | `/devedores` | `js/modules/devedores.js` | `debtors` |\n| `pages/manutencao-dados.html` | (fora do menu) | `/manutencao-dados` | `js/modules/manutencao-dados.js` | `adminClaims`, `importer`, `maintenance`, `seed` |\n| `pages/metas.html` | Metas | `/metas` | `js/modules/metas.js` | `accounts`, `balances`, `financeApi`, `goals` |\n| `pages/orcamentos.html` | Orçamentos | `/orcamentos` | `js/modules/orcamentos.js` | `budgets`, `categories` |\n| `pages/playbook.html` | (fora do menu) | `/playbook` | `js/modules/playbook.js` | `maintenance`, `playbook` |\n| `pages/receitas.html` | Receitas | `/receitas` | `js/modules/receitas.js` | `accounts`, `categories`, `financeApi`, `incomes`, `pager` |\n| `pages/relatorios.html` | Relatórios | `/relatorios` | `js/modules/relatorios.js` | `reports` |\n| `pages/transferencias.html` | Transferências | `/transferencias` | `js/modules/transferencias.js` | `accounts`, `financeApi`, `goals`, `pager`, `reversals`, `transfers` |"
+     "md": "Cada página HTML, a rota limpa na Vercel (`vercel.json`), o módulo que a renderiza e os services que ele importa.\n\n| Página | Menu | Rota | Módulo | Services |\n| --- | --- | --- | --- | --- |\n| `pages/assinaturas.html` | Assinaturas | `/assinaturas` | `js/modules/assinaturas.js` | `accounts`, `categories`, `creditCards`, `debtors`, `subscriptions` |\n| `pages/bancos.html` | Bancos | `/bancos` | `js/modules/bancos.js` | `accounts`, `balances`, `financeApi` |\n| `pages/cartoes.html` | Cartões | `/cartoes` | `js/modules/cartoes.js` | `accounts`, `categories`, `creditCards`, `debtors`, `financeApi` |\n| `pages/categorias.html` | Categorias | `/categorias` | `js/modules/categorias.js` | `categories` |\n| `pages/configuracoes.html` | Configurações | `/configuracoes` | `js/modules/configuracoes.js` | `auth`, `maintenance`, `preferences` |\n| `pages/dashboard.html` | Dashboard | `/dashboard` | `js/modules/dashboard.js` | `dashboard` |\n| `pages/despesas.html` | Despesas | `/despesas` | `js/modules/despesas.js` | `accounts`, `categories`, `expenses`, `financeApi`, `pager` |\n| `pages/devedores.html` | Devedores | `/devedores` | `js/modules/devedores.js` | `debtors` |\n| `pages/extrato.html` | (fora do menu) | `/extrato` | `js/modules/extrato.js` | `accounts`, `statement` |\n| `pages/manutencao-dados.html` | (fora do menu) | `/manutencao-dados` | `js/modules/manutencao-dados.js` | `adminClaims`, `importer`, `maintenance`, `seed` |\n| `pages/metas.html` | Metas | `/metas` | `js/modules/metas.js` | `accounts`, `balances`, `financeApi`, `goals` |\n| `pages/orcamentos.html` | Orçamentos | `/orcamentos` | `js/modules/orcamentos.js` | `budgets`, `categories` |\n| `pages/playbook.html` | (fora do menu) | `/playbook` | `js/modules/playbook.js` | `maintenance`, `playbook` |\n| `pages/receitas.html` | Receitas | `/receitas` | `js/modules/receitas.js` | `accounts`, `categories`, `financeApi`, `incomes`, `pager` |\n| `pages/relatorios.html` | Relatórios | `/relatorios` | `js/modules/relatorios.js` | `reports` |\n| `pages/transferencias.html` | Transferências | `/transferencias` | `js/modules/transferencias.js` | `accounts`, `financeApi`, `goals`, `pager`, `reversals`, `transfers` |"
     },
     {
      "id": "funcoes-de-servidor-vercel",
@@ -1612,7 +1693,7 @@
      "id": "testes",
      "heading": "Testes",
      "level": 2,
-     "md": "| Pasta | Arquivos |\n| --- | --- |\n| `tests/model/` | 7 |\n| `tests/services/` | 40 |\n| `tests/rules/` | 1 |\n| `tests/integration/` | 12 |\n| `tests/e2e/` | 20 |"
+     "md": "| Pasta | Arquivos |\n| --- | --- |\n| `tests/model/` | 8 |\n| `tests/services/` | 41 |\n| `tests/rules/` | 1 |\n| `tests/integration/` | 12 |\n| `tests/e2e/` | 21 |"
     },
     {
      "id": "workflows-do-github",

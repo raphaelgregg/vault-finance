@@ -43,6 +43,7 @@ const MODULES = {
   configuracoes: () => import('./modules/configuracoes.js'),
   'manutencao-dados': () => import('./modules/manutencao-dados.js'),
   playbook: () => import('./modules/playbook.js'),
+  extrato: () => import('./modules/extrato.js'),
 };
 
 /** Marca de tempo (User Timing) — sem custo perceptível e sem rede; falha silenciosa em navegadores antigos. */

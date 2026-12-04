@@ -106,3 +106,28 @@ describe('loadBalances', () => {
     assert.deepEqual((await loadBalances('u', [{ id: 'a1' }], io)).truncated, ['expenses']);
   });
 });
+
+describe('loadUntilCovered (VF-FEAT-02)', async () => {
+  const { createPager, loadUntilCovered } = await import('../../js/services/pager.js');
+  const rows = Array.from({ length: 25 }, (_, i) => ({ id: `r${i}`, date: `2026-11-${String(25 - i).padStart(2, '0')}` })); // decrescente: 25/11 … 01/11
+  const makePager = () => createPager({ pageSize: 5, fetchPage: async ({ limit, startAfterId }) => { const at = startAfterId ? rows.findIndex((r) => r.id === startAfterId) + 1 : 0; return rows.slice(at, at + limit); } });
+  it('carrega páginas até o último item ser anterior ao início do período', async () => {
+    const pager = makePager(); await pager.loadFirst();
+    const r = await loadUntilCovered(pager, { dateField: 'date', from: '2026-11-12' });
+    assert.equal(r.covered, true);
+    assert.ok(pager.items[pager.items.length - 1].date < '2026-11-12');
+    assert.ok(pager.items.length < 25);
+  });
+  it('sem período não consulta; sem mais páginas considera coberto; maxPages protege a cota', async () => {
+    const pager = makePager(); await pager.loadFirst();
+    assert.equal((await loadUntilCovered(pager, { dateField: 'date', from: null })).covered, true);
+    assert.equal(pager.items.length, 5);
+    const limited = makePager(); await limited.loadFirst();
+    const r = await loadUntilCovered(limited, { dateField: 'date', from: '2000-01-01', maxPages: 2 });
+    assert.equal(r.covered, false);
+    assert.equal(limited.items.length, 15);
+    const all = makePager(); await all.loadFirst();
+    assert.equal((await loadUntilCovered(all, { dateField: 'date', from: '2000-01-01' })).covered, true);
+    assert.equal(all.items.length, 25);
+  });
+});

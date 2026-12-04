@@ -40,7 +40,7 @@ Painel `#month-summary` acima dos filtros, para o **mês selecionado** (sem filt
 
 ## Tela
 
-Tabela com ordenação por coluna e filtro de texto (`table-tools`), barra de filtros (status, mês, categoria), badge com a contagem e **paginação por cursor** (`createPager`, `createPagerFooter`: "carregar mais"). `listIncomes` ordena por `expectedDate` decrescente.
+Tabela com ordenação por coluna e filtro de texto (`table-tools`), barra de filtros (status, mês, categoria, **conta** e **período em dias** — VF-FEAT-02, ver [Extrato](doc:extrato)), badge com a contagem e **paginação por cursor** (`createPager`, `createPagerFooter`: "carregar mais"). `listIncomes` ordena por `expectedDate` decrescente.
 
 ## Armadilhas
 

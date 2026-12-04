@@ -24,6 +24,7 @@ Cada página HTML, a rota limpa na Vercel (`vercel.json`), o módulo que a rende
 | `pages/dashboard.html` | Dashboard | `/dashboard` | `js/modules/dashboard.js` | `dashboard` |
 | `pages/despesas.html` | Despesas | `/despesas` | `js/modules/despesas.js` | `accounts`, `categories`, `expenses`, `financeApi`, `pager` |
 | `pages/devedores.html` | Devedores | `/devedores` | `js/modules/devedores.js` | `debtors` |
+| `pages/extrato.html` | (fora do menu) | `/extrato` | `js/modules/extrato.js` | `accounts`, `statement` |
 | `pages/manutencao-dados.html` | (fora do menu) | `/manutencao-dados` | `js/modules/manutencao-dados.js` | `adminClaims`, `importer`, `maintenance`, `seed` |
 | `pages/metas.html` | Metas | `/metas` | `js/modules/metas.js` | `accounts`, `balances`, `financeApi`, `goals` |
 | `pages/orcamentos.html` | Orçamentos | `/orcamentos` | `js/modules/orcamentos.js` | `budgets`, `categories` |
@@ -147,11 +148,11 @@ Motor exigido: `node >=24`.
 
 | Pasta | Arquivos |
 | --- | --- |
-| `tests/model/` | 7 |
-| `tests/services/` | 40 |
+| `tests/model/` | 8 |
+| `tests/services/` | 41 |
 | `tests/rules/` | 1 |
 | `tests/integration/` | 12 |
-| `tests/e2e/` | 20 |
+| `tests/e2e/` | 21 |
 
 ## Workflows do GitHub
 

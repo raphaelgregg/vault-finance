@@ -41,3 +41,16 @@ export function createPager({ fetchPage, pageSize = DEFAULT_PAGE_SIZE }) {
     },
   };
 }
+
+/**
+ * Carrega páginas mais antigas até cobrir `from` (AAAA-MM-DD): a lista está em ordem DECRESCENTE de `dateField`, então
+ * o período está coberto quando o último item carregado é anterior a `from` ou não há mais páginas. `maxPages` protege a
+ * cota de leituras. Retorna { covered }.
+ */
+export async function loadUntilCovered(pager, { dateField, from, maxPages = 30 }) {
+  if (!from) return { covered: true };
+  let pages = 0;
+  const reached = () => { const last = pager.items[pager.items.length - 1]; return typeof last?.[dateField] === 'string' && last[dateField] < from; };
+  while (pager.hasMore && !reached() && pages < maxPages) { await pager.loadMore(); pages += 1; }
+  return { covered: !pager.hasMore || reached() };
+}

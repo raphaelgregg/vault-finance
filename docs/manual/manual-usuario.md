@@ -75,8 +75,20 @@ Só leitura. Mostra, para o **período** que você escolher (mês, semestre, ano
 Cadastre contas com instituição, tipo, cor e **saldo inicial**. O **saldo atual** é calculado ao tocar no botão de atualizar (poupa leituras do sistema).
 
 - **Ajustar saldo:** informe o saldo real de hoje; o sistema corrige o *saldo de abertura* sem mexer nos seus lançamentos.
+- **Extrato:** o botão com o ícone de pergaminho abre o extrato da conta (veja abaixo).
 - **Arquivar:** a conta deixa de receber lançamentos, mas o histórico fica.
 - **Excluir:** só é possível para contas **sem nenhum histórico**.
+
+### Extrato — de onde vem o saldo
+
+O **extrato** lista todas as movimentações que formam o saldo de uma conta, com o **saldo corrido** a cada linha: receitas recebidas, despesas pagas, transferências, recebimentos de devedores, aportes e resgates de metas, faturas pagas e estornos.
+
+- **Período:** escolha os últimos 7, 15, 30, 60 ou 90 dias, digite outro número de dias ou veja **todo o período da conta**. O *saldo anterior* mostra quanto a conta tinha no início do período.
+- **Conciliado:** o sistema confirma que *saldo de abertura + lançamentos que contam = saldo atual*. Se a leitura foi cortada ou há divergência, avisa em vez de mostrar um número duvidoso.
+- **Em cinza** ficam os lançamentos que **não contam** no saldo: previstos, cancelados e os anteriores à data de abertura da conta (o saldo de abertura já os inclui). Dá para ocultar os previstos.
+- **Estornos** aparecem em duas linhas: o lançamento original e o estorno. Se você estornar hoje algo recebido **antes** da data de abertura, o saldo diminui, porque o dinheiro realmente saiu da conta; o aviso aparece em Bancos.
+- **Exportar CSV** leva a mesma tabela para uma planilha.
+- Em **Receitas, Despesas e Transferências** há também os filtros **Conta** e **Período (últimos N dias)**.
 
 ## Categorias
 

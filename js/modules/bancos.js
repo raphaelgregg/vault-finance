@@ -10,7 +10,7 @@ import { el, $, toast, refreshIcons } from '../components/dom.js';
 import { openModal, closeModal } from '../components/modal.js';
 import { createStatCard } from '../components/stat-card.js';
 import { formatCentsInput, clearErrors, showFormErrors as showErrors } from '../components/form-kit.js';
-import { accountLabel } from '../core/model.js';
+import { accountLabel, reversalAdjustments } from '../core/model.js';
 import { newOperationId } from '../services/financeApi.js';
 import { isPermissionDenied } from '../utils/reversalsAccess.js';
 import { loadBalances, READ_LIMIT } from '../services/balances.js';
@@ -146,6 +146,11 @@ function renderPage(container) {
   const orphanNotice = derived?.orphans?.count
     ? el('p', { class: 'notice', role: 'status', text: `${derived.orphans.count} movimentação(ões) apontam para uma conta que não existe mais e ficam fora de qualquer saldo (${Object.entries(derived.orphans.byCollection).map(([k, n]) => `${k}: ${n}`).join(', ')}). Revise-as ou recrie a conta.` })
     : null;
+  // VF-FEAT-02: estorno de lançamento anterior à data de abertura reduz o saldo (antes não alterava). Avisa quais contas.
+  const adjusted = derived ? [...reversalAdjustments(accountsCache, derived.movements)] : [];
+  const adjustmentNotice = adjusted.length
+    ? el('p', { class: 'notice', role: 'status', id: 'reversal-adjustment-notice', text: `Estorno de lançamento anterior à data de abertura: ${adjusted.map(([id, slot]) => `${accountLabel(accountsCache.find((a) => a.id === id) ?? {})} (${formatCents(slot.deltaCents)})`).join('; ')}. O dinheiro saiu da conta, então o saldo já reflete a saída — veja o Extrato da conta.` })
+    : null;
   const balanceNotice = derived?.truncated.length
     ? el('p', { class: 'notice', role: 'status', text: `Leitura limitada a ${READ_LIMIT} movimentos por tipo (${derived.truncated.join(', ')}): o saldo atual pode estar incompleto.` })
     : null;
@@ -156,6 +161,7 @@ function renderPage(container) {
     limitNotice,
     balanceErrorNotice,
     balanceNotice,
+    adjustmentNotice,
     orphanNotice,
     el('section', { class: 'panel' }, [
       el('div', { class: 'panel__header' }, [
@@ -225,6 +231,13 @@ function createAccountsTable() {
         });
       }),
       el('td', { class: 'actions' }, [
+        el('a', {
+          class: 'btn btn--icon',
+          href: `extrato.html?conta=${encodeURIComponent(account.id)}`,
+          'aria-label': `Extrato de ${account.name || account.institution}`,
+          title: 'Extrato: todas as movimentações que compõem o saldo (para auditar)',
+          html: '<i data-lucide="scroll-text" aria-hidden="true"></i>',
+        }),
         derived ? el('button', {
           type: 'button',
           class: 'btn btn--icon',

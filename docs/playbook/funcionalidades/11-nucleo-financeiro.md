@@ -19,7 +19,7 @@ Tudo que mexe em dinheiro obedece às mesmas regras. Entender esta ficha explica
 
 ## Saldo derivado
 
-`accountBalances` (`js/core/model/ledger.js:62`) calcula, por conta:
+`accountBalances` (`js/core/model/ledger.js`) calcula, por conta — a partir do **razão** `ledgerEntries`, fonte única também do [Extrato](doc:extrato) (VF-FEAT-02):
 
 ```
 saldo = saldo de abertura (initialBalanceCents)

@@ -49,6 +49,7 @@
     { "source": "/relatorios", "destination": "/pages/relatorios" },
     { "source": "/configuracoes", "destination": "/pages/configuracoes" },
     { "source": "/manutencao-dados", "destination": "/pages/manutencao-dados" },
-    { "source": "/playbook", "destination": "/pages/playbook" }
+    { "source": "/playbook", "destination": "/pages/playbook" },
+    { "source": "/extrato", "destination": "/pages/extrato" }
   ]
 }

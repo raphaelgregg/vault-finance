@@ -30,6 +30,10 @@ Rota `/transferencias`. Coleção `users/{uid}/transfers`.
 
 A mesma tela aceita **metas** nos selects ("Meta: nome (guardado …)"): conta → meta é um **aporte** e meta → conta é um **resgate**, feitos pelo servidor (`goal.deposit`, `goal.withdraw`). Metas **vinculadas a uma conta** seguem o saldo dessa conta e não aceitam aporte/resgate. Ver [Metas](doc:metas).
 
+## Filtros
+
+Status, mês, **conta** (origem **ou** destino) e **período em dias** (VF-FEAT-02; o período carrega mais páginas até cobri-lo). Para o saldo corrido de uma conta, veja o [Extrato](doc:extrato).
+
 ## Armadilhas
 
 - Duas transferências simultâneas de R$ 80 com saldo de R$ 100: só **uma** passa (serialização pelo `ledgerSeq`; teste em `tests/integration/server-transfers.test.mjs`).

@@ -194,10 +194,10 @@ export function makeCtx(db, tx, uid, deps = {}) {
       if (!allowInactive && a.status !== 'active') throw new FinanceError(409, 'ACCOUNT_NOT_ACTIVE', 'A conta precisa estar ativa (contas inativas ou arquivadas não recebem lançamentos).', { accountId: id });
       return a;
     },
-    /** Saldo DERIVADO atual da conta, lido dentro da transação (todas as fontes de movimento + estornos). */
+    /** Saldo DERIVADO atual da conta, lido dentro da transação (todas as fontes de movimento + estornos, mesmo razão do cliente). */
     async balanceOf(account) {
       const id = account.id;
-      const [incomes, expenses, invoices, debtPayments, goalTransactions, out, inn, reversals] = await Promise.all([
+      const [incomes, expenses, invoices, debtPayments, goalTransactions, out, inn, revByAccount, revFrom, revTo] = await Promise.all([
         ctx.query('incomes', ['accountId', '==', id], ['status', '==', 'received']),
         ctx.query('expenses', ['accountId', '==', id], ['status', '==', 'paid']),
         ctx.query('invoices', ['accountId', '==', id], ['status', '==', 'paid']),
@@ -206,15 +206,12 @@ export function makeCtx(db, tx, uid, deps = {}) {
         ctx.query('transfers', ['fromAccountId', '==', id], ['status', '==', 'confirmed']),
         ctx.query('transfers', ['toAccountId', '==', id], ['status', '==', 'confirmed']),
         ctx.query('reversals', ['accountId', '==', id]),
+        ctx.query('reversals', ['fromAccountId', '==', id]), // estornos de transferência não têm `accountId`
+        ctx.query('reversals', ['toAccountId', '==', id]),
       ]);
-      const reversed = new Set(reversals.map((r) => `${r.targetCollection}/${r.targetId}`));
-      const live = (name, rows) => rows.filter((r) => !reversed.has(`${name}/${r.id}`));
       const transfers = [...new Map([...out, ...inn].map((t) => [t.id, t])).values()];
-      return accountBalances([account], {
-        incomes, expenses, invoices, transfers,
-        debtPayments: live('debtPayments', debtPayments),
-        goalTransactions: live('goalTransactions', goalTransactions),
-      }).get(id) ?? 0;
+      const reversals = [...new Map([...revByAccount, ...revFrom, ...revTo].map((r) => [r.id, r])).values()];
+      return accountBalances([account], { incomes, expenses, invoices, transfers, debtPayments, goalTransactions, reversals }).get(id) ?? 0;
     },
     /** Marca a conta como tocada (serialização por conflito de documento) — chamar em toda operação que altera saldo. */
     touchAccount(accountId) { tx.update(ref('accounts', accountId), { ledgerSeq: FieldValue.increment(1), ...stamps() }); },

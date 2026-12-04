@@ -26,6 +26,7 @@ em metas, recebimentos de devedores, estornos) são processadas por uma **funç�
 | Login, cadastro, logout, recuperação de senha | ✅ Firebase Auth e-mail/senha |
 | Guarda de sessão, layout responsivo, tema claro/escuro persistido na conta | ✅ |
 | Contas, categorias, receitas, despesas, transferências | ✅ CRUD + auditoria + exclusão segura (vínculos) |
+| **Extrato da conta** (auditoria de saldo) | ✅ `/extrato?conta=…`: todas as movimentações com saldo corrido, últimos N dias ou todo o período, conciliação com o saldo atual, estornos em par e CSV; filtros de conta e período em Receitas/Despesas/Transferências (VF-FEAT-02) |
 | Assinaturas (pausar/retomar/cancelar, avanço de cobrança) | ✅ service + UI (o avanço de cobrança ainda não tem botão na UI) |
 | Devedores, parcelas e recebimentos | ✅ recebimento atômico (lote): recebimento + parcela + devedor + auditoria; **exportação em PDF** das dívidas do mês ou do total em aberto (VF-FEAT-01) |
 | Metas e movimentações (aporte/resgate) | ✅ valor guardado derivado; conclusão/reativação atômicas |
