@@ -86,7 +86,7 @@ O **extrato** lista todas as movimentações que formam o saldo de uma conta, co
 - **Período:** escolha os últimos 7, 15, 30, 60 ou 90 dias, digite outro número de dias ou veja **todo o período da conta**. O *saldo anterior* mostra quanto a conta tinha no início do período.
 - **Conciliado:** o sistema confirma que *saldo de abertura + lançamentos que contam = saldo atual*. Se a leitura foi cortada ou há divergência, avisa em vez de mostrar um número duvidoso.
 - **Em cinza** ficam os lançamentos que **não contam** no saldo: previstos, cancelados e os anteriores à data de abertura da conta (o saldo de abertura já os inclui). Dá para ocultar os previstos.
-- **Estornos** aparecem em duas linhas: o lançamento original e o estorno. Se você estornar hoje algo recebido **antes** da data de abertura, o saldo diminui, porque o dinheiro realmente saiu da conta; o aviso aparece em Bancos.
+- **Estornos** aparecem em duas linhas: o lançamento original e o estorno, que se anulam. Quando uma das datas é anterior à data de abertura da conta, o par fica em cinza e **não altera o saldo** (o saldo de abertura é o valor real que você informou). Para acertar uma diferença, use *Ajustar saldo* em Bancos.
 - **Exportar CSV** leva a mesma tabela para uma planilha.
 - Em **Receitas, Despesas e Transferências** há também os filtros **Conta** e **Período (últimos N dias)**.
 

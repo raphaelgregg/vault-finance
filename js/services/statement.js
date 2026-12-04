@@ -25,6 +25,8 @@ export const ENTRY_LABELS = Object.freeze({
   debtPayment: 'Recebimento de devedor',
   goal: 'Meta',
   invoice: 'Fatura de cartão',
+  transfer: 'Transferência',
+  goalTransaction: 'Meta',
   reversal: 'Estorno',
 });
 
@@ -89,6 +91,9 @@ export function describeEntry(entry, lookups = {}) {
     case 'income':
     case 'expense':
       return doc?.description || '—';
+    case 'transfer':
+      if (entry.deltaCents >= 0) return `De ${accountName(doc?.fromAccountId)}${doc?.reason ? ` — ${doc.reason}` : ''}`;
+      return `Para ${accountName(doc?.toAccountId)}${doc?.reason ? ` — ${doc.reason}` : ''}`;
     case 'transferOut':
       return `Para ${accountName(doc?.toAccountId)}${doc?.reason ? ` — ${doc.reason}` : ''}`;
     case 'transferIn':
@@ -96,6 +101,7 @@ export function describeEntry(entry, lookups = {}) {
     case 'debtPayment':
       return [nameOf(lookups.debtors, doc?.debtorId) || 'Devedor', doc?.notes].filter(Boolean).join(' — ');
     case 'goal':
+    case 'goalTransaction':
       return [nameOf(lookups.goals, doc?.goalId) || 'Meta', doc?.type === 'deposit' ? 'aporte' : 'resgate'].join(' — ');
     case 'invoice': {
       const card = nameOf(lookups.cards, doc?.cardId) || 'Cartão';
@@ -132,9 +138,9 @@ export function buildStatement(loaded, { days = null, today, includeNonMoving = 
 /** Texto da situação do lançamento no extrato. */
 export function entryStatusLabel(entry) {
   if (entry.role === 'pending') return entry.status === 'cancelled' ? 'Cancelado (não conta)' : 'Previsto (não conta)';
-  const before = entry.counts ? '' : ' — anterior à abertura, não conta';
-  if (entry.role === 'reversed') return `Estornado (original${before})`;
-  if (entry.role === 'reversal') return `Estorno${before}`;
+  // Par de estorno: efeito líquido zero; fora do saldo quando alguma das datas é anterior à abertura.
+  if (entry.role === 'reversed') return entry.counts ? 'Estornado (original)' : 'Estornado (original — par do estorno não conta no saldo)';
+  if (entry.role === 'reversal') return entry.counts ? 'Estorno' : 'Estorno (não conta no saldo)';
   return entry.counts ? 'Realizado' : 'Anterior à abertura (não conta)';
 }
 

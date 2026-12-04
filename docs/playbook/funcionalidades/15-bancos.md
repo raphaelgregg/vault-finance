@@ -22,7 +22,7 @@ Rota `/bancos`. Coleção `users/{uid}/accounts`.
 
 ## Extrato
 
-Cada conta tem o botão **Extrato** (`/extrato?conta=<id>`): todas as movimentações que compõem o saldo, para auditar — ver [Extrato da conta](doc:extrato). Quando um estorno de lançamento anterior à data de abertura altera o saldo, a tela mostra o aviso `#reversal-adjustment-notice`.
+Cada conta tem o botão **Extrato** (`/extrato?conta=<id>`): todas as movimentações que compõem o saldo, para auditar — ver [Extrato da conta](doc:extrato).
 
 ## Ações
 

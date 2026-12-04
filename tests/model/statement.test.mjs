@@ -1,8 +1,8 @@
 /**
  * VF-FEAT-02 — razão (`ledgerEntries`), saldo (`accountBalances`) e extrato (`accountStatement`).
  * Propriedades verificadas com dados aleatórios determinísticos e um ORÁCULO: a implementação anterior de
- * `accountBalances` (sem estornos por par), copiada aqui — o saldo novo só pode diferir dela no caso corrigido
- * (estorno de lançamento anterior à data de abertura).
+ * `accountBalances` (estorno = efeito líquido zero), copiada aqui — o saldo derivado do razão tem de ser IDÊNTICO a ela em
+ * todos os cenários, inclusive estorno que cruza a data de abertura (regra revertida após dados reais: ver ledgerEntries).
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -54,37 +54,38 @@ function world({ withOpening, withReversals }) {
 }
 
 describe('accountBalances sobre o razão (VF-FEAT-02)', () => {
-  it('sem data de abertura: idêntico à implementação anterior, com ou sem estornos', () => {
-    for (let k = 0; k < 150; k++) for (const withReversals of [false, true]) {
-      const { accounts, d } = world({ withOpening: false, withReversals });
-      assert.deepEqual([...accountBalances(accounts, d)], [...legacyBalances(accounts, d)]);
+  it('idêntico à implementação anterior em todas as combinações (com/sem abertura, com/sem estornos)', () => {
+    for (const withOpening of [false, true]) for (const withReversals of [false, true]) for (let k = 0; k < 150; k++) {
+      const { accounts, d } = world({ withOpening, withReversals });
+      assert.deepEqual([...accountBalances(accounts, d)], [...legacyBalances(accounts, d)], `abertura=${withOpening} estornos=${withReversals}`);
     }
   });
-  it('com data de abertura e SEM estornos: idêntico à implementação anterior', () => {
-    for (let k = 0; k < 150; k++) {
-      const { accounts, d } = world({ withOpening: true, withReversals: false });
-      assert.deepEqual([...accountBalances(accounts, d)], [...legacyBalances(accounts, d)]);
-    }
+  it('REGRESSÃO (dados reais): estorno POSTERIOR à abertura de transferência ANTERIOR à abertura não altera o saldo', () => {
+    // Cadastro inicial errado: transferência de R$ 5.230,83 lançada em 23/11 (antes da abertura em 24/11) e estornada em 24/11 ("falha").
+    const account = { id: 'nu', initialBalanceCents: 0, openingDate: '2026-11-24' };
+    const rev = { id: 'transfers_t', kind: 'transfer', targetCollection: 'transfers', targetId: 't', fromAccountId: 'nu', toAccountId: 'cdi', amountCents: 523083, originalDate: '2026-11-23', date: '2026-11-24', reason: 'falha' };
+    const data = { transfers: [{ id: 't', fromAccountId: 'nu', toAccountId: 'cdi', amountCents: 523083, status: 'cancelled', date: '2026-11-23' }], reversals: [rev] };
+    const accounts = [account, { id: 'cdi', initialBalanceCents: 0, openingDate: '2026-11-24' }];
+    assert.equal(accountBalances(accounts, data).get('nu'), 0);
+    assert.equal(accountBalances(accounts, data).get('cdi'), 0);
   });
-  it('CORREÇÃO: estornar hoje o que foi recebido ANTES da abertura reduz o saldo (o dinheiro saiu da conta)', () => {
+  it('estorno que cruza a abertura: o par inteiro fica de fora e aparece como não contado no extrato', () => {
     const account = { id: 'a1', initialBalanceCents: 100000, openingDate: '2026-04-01' };
     const rev = { id: 'incomes_i1', kind: 'income', targetCollection: 'incomes', targetId: 'i1', accountId: 'a1', amountCents: 30000, originalDate: '2026-03-10', date: '2026-06-01' };
     const data = { incomes: [{ id: 'i1', accountId: 'a1', amountCents: 30000, status: 'pending', expectedDate: '2026-03-10' }], reversals: [rev] };
-    assert.equal(legacyBalances([account], data).get('a1'), 100000);
-    assert.equal(accountBalances([account], data).get('a1'), 70000);
+    assert.equal(accountBalances([account], data).get('a1'), 100000);
+    const rows = accountStatement(account, data).rows.filter((r) => r.role === 'reversed' || r.role === 'reversal');
+    assert.equal(rows.length, 2);
+    assert.ok(rows.every((r) => r.counts === false));
   });
-  it('estorno com as DUAS datas depois da abertura (ou sem abertura) continua com efeito líquido zero', () => {
+  it('estorno com as DUAS datas depois da abertura (ou sem abertura): o par conta e o efeito líquido é zero', () => {
     const rev = { id: 'expenses_e1', kind: 'expense', targetCollection: 'expenses', targetId: 'e1', accountId: 'a1', amountCents: 5000, originalDate: '2026-05-10', date: '2026-06-01' };
     const data = { expenses: [{ id: 'e1', accountId: 'a1', amountCents: 5000, status: 'pending', dueDate: '2026-05-10' }], reversals: [rev] };
-    for (const account of [{ id: 'a1', initialBalanceCents: 1000 }, { id: 'a1', initialBalanceCents: 1000, openingDate: '2026-04-01' }]) assert.equal(accountBalances([account], data).get('a1'), 1000);
-  });
-  it('estorno de transferência anterior à abertura: só a conta que tem abertura recente é afetada, nas duas pontas', () => {
-    const accounts = [{ id: 'a', initialBalanceCents: 10000, openingDate: '2026-04-01' }, { id: 'b', initialBalanceCents: 10000 }];
-    const rev = { id: 'transfers_t', kind: 'transfer', targetCollection: 'transfers', targetId: 't', fromAccountId: 'a', toAccountId: 'b', amountCents: 2000, originalDate: '2026-03-01', date: '2026-05-01' };
-    const data = { transfers: [{ id: 't', fromAccountId: 'a', toAccountId: 'b', amountCents: 2000, status: 'cancelled', date: '2026-03-01' }], reversals: [rev] };
-    const b = accountBalances(accounts, data);
-    assert.equal(b.get('a'), 12000); // o dinheiro voltou para 'a' (a saída original estava dentro da abertura)
-    assert.equal(b.get('b'), 10000); // 'b' sem abertura: entrada original e saída da compensação se anulam
+    for (const account of [{ id: 'a1', initialBalanceCents: 1000 }, { id: 'a1', initialBalanceCents: 1000, openingDate: '2026-04-01' }]) {
+      assert.equal(accountBalances([account], data).get('a1'), 1000);
+      const rows = accountStatement(account, data).rows.filter((r) => r.role === 'reversed' || r.role === 'reversal');
+      assert.ok(rows.every((r) => r.counts === true));
+    }
   });
 });
 
@@ -159,24 +160,7 @@ describe('statementRange', () => {
   });
 });
 
-describe('reversalAdjustments — o que a correção muda no saldo exibido', () => {
-  it('lista só contas em que o estorno cruza a data de abertura, com a diferença exata', async () => {
-    const { reversalAdjustments } = await import('../../js/core/model.js');
-    const accounts = [{ id: 'a', initialBalanceCents: 100000, openingDate: '2026-04-01' }, { id: 'b', initialBalanceCents: 0 }];
-    const data = {
-      incomes: [{ id: 'i', accountId: 'a', amountCents: 30000, status: 'pending' }, { id: 'j', accountId: 'a', amountCents: 500, status: 'pending' }, { id: 'k', accountId: 'b', amountCents: 700, status: 'pending' }],
-      reversals: [
-        { id: 'incomes_i', kind: 'income', targetCollection: 'incomes', targetId: 'i', accountId: 'a', amountCents: 30000, originalDate: '2026-03-10', date: '2026-06-01' }, // cruza a abertura
-        { id: 'incomes_j', kind: 'income', targetCollection: 'incomes', targetId: 'j', accountId: 'a', amountCents: 500, originalDate: '2026-05-10', date: '2026-06-01' }, // depois da abertura: líquido 0
-        { id: 'incomes_k', kind: 'income', targetCollection: 'incomes', targetId: 'k', accountId: 'b', amountCents: 700, originalDate: '2026-01-10', date: '2026-06-01' }, // conta sem abertura: líquido 0
-      ],
-    };
-    const adj = reversalAdjustments(accounts, data);
-    assert.deepEqual([...adj.keys()], ['a']);
-    assert.equal(adj.get('a').deltaCents, -30000);
-    // e a diferença é exatamente (saldo novo − saldo antigo)
-    assert.equal(accountBalances(accounts, data).get('a') - legacyBalances(accounts, data).get('a'), adj.get('a').deltaCents);
-  });
+describe('filterMovements (VF-FEAT-02)', () => {
   it('filterMovements: conta e período por campo de data', async () => {
     const { filterMovements } = await import('../../js/core/model.js');
     const rows = [{ id: 1, accountId: 'a', expectedDate: '2026-11-01' }, { id: 2, accountId: 'b', expectedDate: '2026-11-10' }, { id: 3, accountId: 'a', expectedDate: '2026-12-01' }, { id: 4, accountId: 'a' }];

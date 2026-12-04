@@ -64,9 +64,10 @@ export function filterMovements(items, filters = {}, { dateField } = {}) {
  * de devedor, aporte/resgate de meta e fatura paga com conta movem a conta.
  * ESTORNOS (VF-ARQ-02): receita/despesa/transferência/fatura estornadas já mudaram de status no servidor (o original
  * deixa de ser vigente) e recebimento/movimento de meta continuam gravados; em ambos os casos o documento de `reversals`
- * gera um PAR de lançamentos — o original (na data original) e a compensação (na data do estorno). Cada perna segue a
- * regra de `openingDate` por conta própria: estornar HOJE algo recebido ANTES da abertura reduz o saldo (o dinheiro
- * realmente saiu da conta); quando as duas datas contam (ou nenhuma), o efeito líquido é zero, como antes.
+ * gera um PAR de lançamentos — o original (na data original) e a compensação (na data do estorno). O par tem SEMPRE efeito
+ * líquido zero no saldo (estorno corrige o registro): conta nos dois lados ou em nenhum — se uma das datas é anterior à
+ * `openingDate`, o par inteiro fica de fora. (Uma versão anterior fazia a compensação contar sozinha; dados reais de
+ * cadastro inicial errado mostraram que isso infla o saldo, e foi revertida.)
  */
 export function ledgerEntries(accounts, { incomes = [], expenses = [], transfers = [], debtPayments = [], goalTransactions = [], invoices = [], reversals = [] } = {}) {
   const known = new Set();
@@ -76,10 +77,13 @@ export function ledgerEntries(accounts, { incomes = [], expenses = [], transfers
     if (typeof account.openingDate === 'string' && account.openingDate) opening.set(account.id, account.openingDate);
   }
   const entries = [];
-  const push = (accountId, rawDate, kind, deltaCents, collection, id, role = 'effective', extra = {}) => {
-    if (!accountId || !known.has(accountId)) return;
+  const dateCounts = (accountId, rawDate) => {
     const from = opening.get(accountId);
-    const counts = role !== 'pending' && (!from || typeof rawDate !== 'string' || rawDate >= from);
+    return !from || typeof rawDate !== 'string' || rawDate >= from;
+  };
+  const push = (accountId, rawDate, kind, deltaCents, collection, id, role = 'effective', extra = {}, countsOverride = null) => {
+    if (!accountId || !known.has(accountId)) return;
+    const counts = role !== 'pending' && (countsOverride ?? dateCounts(accountId, rawDate));
     entries.push({ accountId, date: typeof rawDate === 'string' && rawDate ? rawDate : null, kind, deltaCents, collection, id, counts, role, ...extra });
   };
   const reversedKeys = new Set(reversals.map((r) => `${r.targetCollection}/${r.targetId}`));
@@ -122,8 +126,12 @@ export function ledgerEntries(accounts, { incomes = [], expenses = [], transfers
     else if (r.kind === 'transfer') legs.push([r.fromAccountId, -1], [r.toAccountId, 1]);
     const originalDate = orig?.date ?? r.originalDate;
     for (const [accountId, sign] of legs) {
-      push(accountId, originalDate, r.kind, sign * amount, r.targetCollection, r.targetId, 'reversed', { reversalId: r.id });
-      push(accountId, r.date, 'reversal', -sign * amount, 'reversals', r.id, 'reversal', { of: r.kind, targetCollection: r.targetCollection, targetId: r.targetId, reason: r.reason });
+      // Estorno é CORREÇÃO DE REGISTRO: o par tem efeito líquido zero. Só entra no saldo (movendo e devolvendo) quando as
+      // DUAS pernas estão dentro do período contado; se qualquer uma é anterior à `openingDate`, as duas ficam de fora
+      // (o saldo de abertura é o saldo real informado e já reflete o que de fato aconteceu).
+      const both = dateCounts(accountId, originalDate) && dateCounts(accountId, r.date);
+      push(accountId, originalDate, r.kind, sign * amount, r.targetCollection, r.targetId, 'reversed', { reversalId: r.id }, both);
+      push(accountId, r.date, 'reversal', -sign * amount, 'reversals', r.id, 'reversal', { of: r.kind, targetCollection: r.targetCollection, targetId: r.targetId, reason: r.reason }, both);
     }
   }
   return entries;
@@ -184,24 +192,6 @@ export function accountStatement(account, data = {}, { from = null, to = null, i
   }
   const finalCents = all.reduce((t, e) => t + (e.counts ? e.deltaCents : 0), openingCents);
   return { openingCents, beforeCents, rows, undated, inCents, outCents, afterCount, endCents: balance, finalCents };
-}
-
-/**
- * Contas cujo saldo inclui o EFEITO DO ESTORNO de lançamento anterior à data de abertura (VF-FEAT-02): antes da correção
- * esse estorno não alterava o saldo. Retorna Map accountId → { deltaCents, entries[] } só das contas afetadas
- * (`deltaCents` = quanto o saldo difere do cálculo antigo). Puro; serve ao aviso de Bancos e à conferência pós-publicação.
- */
-export function reversalAdjustments(accounts, data = {}) {
-  const out = new Map();
-  for (const entry of ledgerEntries(accounts, data)) {
-    if (!entry.counts || (entry.role !== 'reversed' && entry.role !== 'reversal')) continue;
-    const slot = out.get(entry.accountId) ?? { deltaCents: 0, entries: [] };
-    slot.deltaCents += entry.deltaCents;
-    slot.entries.push(entry);
-    out.set(entry.accountId, slot);
-  }
-  for (const [id, slot] of out) if (slot.deltaCents === 0) out.delete(id);
-  return out;
 }
 
 /** Início do período "últimos N dias" (inclui hoje e os N−1 dias anteriores → N dias corridos). `days` nulo/0 = todo o histórico (null). */

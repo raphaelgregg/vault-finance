@@ -148,7 +148,7 @@ export async function render(container, { user } = {}) {
       el('tbody', {}, [edge('Saldo anterior', st.beforeCents), ...st.rows.map(rowFor), edge('Saldo no fim do período', st.endCents)]),
     ])]);
     const empty = st.rows.length ? null : el('p', { class: 'card__hint', id: 'stmt-no-rows', text: 'Nenhum lançamento neste período.' });
-    result.replaceChildren(el('div', { class: 'stmt-notes' }, notes), cards, table, empty);
+    result.replaceChildren(...[el('div', { class: 'stmt-notes' }, notes), cards, table, empty].filter(Boolean));
     refreshIcons();
   }
 

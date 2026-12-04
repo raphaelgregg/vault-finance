@@ -78,7 +78,20 @@ describe('entryStatusLabel', () => {
     assert.equal(entryStatusLabel({ role: 'pending', status: 'pending' }), 'Previsto (não conta)');
     assert.equal(entryStatusLabel({ role: 'pending', status: 'cancelled' }), 'Cancelado (não conta)');
     assert.equal(entryStatusLabel({ role: 'reversed', counts: true }), 'Estornado (original)');
-    assert.equal(entryStatusLabel({ role: 'reversed', counts: false }), 'Estornado (original — anterior à abertura, não conta)');
+    assert.equal(entryStatusLabel({ role: 'reversed', counts: false }), 'Estornado (original — par do estorno não conta no saldo)');
     assert.equal(entryStatusLabel({ role: 'reversal', counts: true }), 'Estorno');
+    assert.equal(entryStatusLabel({ role: 'reversal', counts: false }), 'Estorno (não conta no saldo)');
+  });
+});
+
+describe('descrição das linhas estornadas (dados reais)', () => {
+  it('transferência e meta estornadas usam rótulo e descrição próprios (nada de "transfer" cru)', async () => {
+    const { ENTRY_LABELS } = await import('../../js/services/statement.js');
+    assert.equal(ENTRY_LABELS.transfer, 'Transferência');
+    assert.equal(ENTRY_LABELS.goalTransaction, 'Meta');
+    const lookups = { accounts: new Map([['a', { id: 'a', institution: 'Nubank', name: '001' }], ['b', { id: 'b', institution: 'Itaú', name: '001' }]]), docs: { transfers: new Map([['t', { id: 't', fromAccountId: 'a', toAccountId: 'b', reason: 'Movimentação' }]]) } };
+    assert.equal(describeEntry({ kind: 'transfer', collection: 'transfers', id: 't', deltaCents: -100 }, lookups), 'Para Itaú — 001 — Movimentação');
+    assert.equal(describeEntry({ kind: 'transfer', collection: 'transfers', id: 't', deltaCents: 100 }, lookups), 'De Nubank — 001 — Movimentação');
+    assert.equal(describeEntry({ kind: 'reversal', of: 'transfer', reason: 'falha' }, lookups), 'Estorno de transferência: falha');
   });
 });

@@ -25,8 +25,9 @@ Mostrar **de onde vem o saldo** de uma conta: cada receita recebida, despesa pag
 ## Estornos e data de abertura
 
 - Receita, despesa, transferência e fatura estornadas **mudam de status** no servidor (a fatura perde `accountId`); recebimento de devedor e movimento de meta continuam gravados. Por isso o extrato lê `reversals` (por `accountId`, `fromAccountId` e `toAccountId`) e mostra **um par**: o original (data original) e a **compensação** (data do estorno).
-- Cada perna segue a regra de `openingDate` por conta própria. **Estornar hoje algo recebido antes da abertura reduz o saldo** (o dinheiro saiu da conta — antes da VF-FEAT-02 esse estorno não alterava o saldo). Com as duas datas dentro (ou fora) do período contado o efeito líquido é zero.
-- `reversalAdjustments` lista as contas afetadas; *Bancos* mostra o aviso `#reversal-adjustment-notice`. O servidor (`balanceOf`, `server/finance/core.mjs`) usa o mesmo razão (consulta também `reversals` por `fromAccountId`/`toAccountId`).
+- **O par tem sempre efeito líquido zero** no saldo: estorno é correção de registro. Se as duas datas estão dentro do período contado, as duas linhas contam (o saldo corrido move e devolve); se **qualquer uma** é anterior à `openingDate`, as duas ficam em cinza e **fora** do saldo.
+- Decisão registrada (VF-FEAT-02): uma versão inicial deixava a compensação posterior à abertura contar sozinha ("o dinheiro saiu da conta"). Dados reais de cadastro inicial errado (transferência lançada antes da abertura e estornada depois com o motivo "falha") mostraram que isso **infla o saldo**: o saldo de abertura é o saldo real informado e não contém lançamentos que nunca aconteceram. A regra foi revertida; `tests/model/statement.test.mjs` fixa o caso.
+- Para acertar uma diferença real, use **Ajustar saldo** em Bancos (muda só o saldo de abertura). O servidor (`balanceOf`, `server/finance/core.mjs`) usa o mesmo razão e consulta também `reversals` por `fromAccountId`/`toAccountId`.
 
 ## Tela
 

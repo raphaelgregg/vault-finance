@@ -25,7 +25,7 @@ const PUBLIC_API = [
   'debtorMonthStatement', 'debtorObligations', 'debtorOverview', 'debtorPendingCents', 'filterMovements',
   'formatCents', 'goalProgressPercent', 'goalSavedCents', 'installmentPaymentState', 'invoiceDatesFor',
   'invoiceMonthForPurchase', 'invoiceTotalCents', 'isAccountLinkedGoal', 'isKindCompatible', 'isValidIsoDate',
-  'orphanMovements', 'parseMoneyToCents', 'pendingInstallmentsOfMonth', 'receivedByInstallment', 'reversalAdjustments', 'splitInstallments',
+  'orphanMovements', 'parseMoneyToCents', 'pendingInstallmentsOfMonth', 'receivedByInstallment', 'splitInstallments',
   'subscriptionAnnualCents', 'subscriptionMonthlyCents', 'sumAmounts', 'summarizeDebtors', 'summarizeSubscriptions',
   'validateEntity',
 ];

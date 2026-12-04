@@ -38,7 +38,7 @@ try {
   await put('accounts', 'accB', { institution: 'Banco Extrato', name: 'Reserva', type: 'savings', initialBalanceCents: 0, color: '#111111', status: 'active' });
   await put('categories', 'catI', { name: 'Salário', kind: 'income', color: '#00aa00' });
   await put('categories', 'catE', { name: 'Mercado', kind: 'expense', color: '#aa0000' });
-  // R$ 300 recebidos ANTES da abertura (já dentro dos R$ 1.000) e estornados depois: o dinheiro saiu → o saldo cai.
+  // R$ 300 recebidos ANTES da abertura e estornados depois: estorno é correção de registro — o par não altera o saldo.
   await put('incomes', 'old', { description: 'Venda antiga', categoryId: 'catI', amountCents: 30000, expectedDate: noon('2026-03-10'), accountId: 'accA', status: 'pending', recurrence: 'none' });
   await put('reversals', 'incomes_old', { kind: 'income', targetCollection: 'incomes', targetId: 'old', amountCents: 30000, reason: 'Lançada na conta errada', date: noon('2026-06-01'), originalDate: noon('2026-03-10'), operationId: 'rev-extrato-001', accountId: 'accA', original: { status: 'received', receivedDate: noon('2026-03-10'), amountCents: 30000, accountId: 'accA' } });
   await put('incomes', 'i1', { description: 'Salário julho', categoryId: 'catI', amountCents: 50000, expectedDate: noon('2026-07-05'), receivedDate: noon('2026-07-05'), accountId: 'accA', status: 'received', recurrence: 'none' });
@@ -49,43 +49,44 @@ try {
   await put('debtPayments', 'p1', { debtId: 'd0', debtorId: 'dev', amountCents: 3000, date: noon('2026-07-28'), accountId: 'accA' });
   await put('incomes', 'r5', { description: 'Recente 5 dias', categoryId: 'catI', amountCents: 1100, expectedDate: noon(daysAgo(5)), receivedDate: noon(daysAgo(5)), accountId: 'accA', status: 'received', recurrence: 'none' });
   await put('incomes', 'r40', { description: 'Recente 40 dias', categoryId: 'catI', amountCents: 2200, expectedDate: noon(daysAgo(40)), receivedDate: noon(daysAgo(40)), accountId: 'accA', status: 'received', recurrence: 'none' });
-  // saldo esperado: 1000 + 0 (original anterior à abertura) − 300 (compensação do estorno) + 500 − 70 − 20 + 30 + 11 + 22 = 1.173,00
+  // saldo esperado: 1000 + 0 (par do estorno fora do saldo) + 500 − 70 − 20 + 30 + 11 + 22 = 1.473,00
 
-  log('todo o período: conciliado, saldo atual 1.173,00 e as linhas do estorno, do previsto e do anterior à abertura');
+  log('todo o período: conciliado, saldo atual 1.473,00 e as linhas do estorno, do previsto e do anterior à abertura');
   await goStatement();
   await pickPeriod('all');
   assert.equal(await page.locator('#stmt-reconciled').count(), 1, 'selo de conciliação');
-  assert.match(await card('Saldo atual da conta'), money('1.173,00'));
+  assert.match(await card('Saldo atual da conta'), money('1.473,00'));
   assert.match(await card('Saldo anterior'), money('1.000,00'));
   let t = await table();
-  for (const text of ['Venda antiga', 'Estornado (original — anterior à abertura, não conta)', 'Estorno de receita: Lançada na conta errada', 'Aluguel futuro', 'Previsto (não conta)', 'Para Banco Extrato — Reserva — Reserva', 'Maria Devedora', 'Salário julho', 'Mercado julho']) assert.ok(t.includes(text), `falta "${text}" no extrato`);
-  assert.match(t, /Saldo no fim do período R\$\s?1\.173,00/);
+  for (const text of ['Venda antiga', 'Estornado (original — par do estorno não conta no saldo)', 'Estorno (não conta no saldo)', 'Estorno de receita: Lançada na conta errada', 'Aluguel futuro', 'Previsto (não conta)', 'Para Banco Extrato — Reserva — Reserva', 'Maria Devedora', 'Salário julho', 'Mercado julho']) assert.ok(t.includes(text), `falta "${text}" no extrato`);
+  assert.match(t, /Saldo no fim do período R\$\s?1\.473,00/);
+  assert.equal((await page.locator('#stmt-result').innerText()).includes('null'), false, 'texto "null" solto na tela');
 
   log('previstos podem ser ocultados sem alterar o saldo');
   await page.uncheck('#stmt-nonmoving');
   t = await table();
   assert.equal(t.includes('Aluguel futuro'), false);
-  assert.match(await card('Saldo atual da conta'), money('1.173,00'));
+  assert.match(await card('Saldo atual da conta'), money('1.473,00'));
   await page.check('#stmt-nonmoving');
 
-  log('últimos 30 dias: só o lançamento de 5 dias atrás; saldo anterior 1.162,00');
+  log('últimos 30 dias: só o lançamento de 5 dias atrás; saldo anterior 1.462,00');
   await pickPeriod('30');
   t = await table();
   assert.ok(t.includes('Recente 5 dias'));
   assert.equal(t.includes('Recente 40 dias'), false);
   assert.equal(t.includes('Salário julho'), false);
-  assert.match(t, /Saldo anterior R\$\s?1\.162,00/);
+  assert.match(t, /Saldo anterior R\$\s?1\.462,00/);
   assert.match(await card('Entradas'), money('11,00'));
   assert.match(await card('Saídas'), money('0,00'));
   assert.equal(await page.locator('#stmt-reconciled').count(), 1);
 
-  log('número personalizado de dias (45): inclui o de 40 dias; saldo anterior 1.140,00');
+  log('número personalizado de dias (45): inclui o de 40 dias; saldo anterior 1.440,00');
   await pickPeriod('custom');
   await page.fill('#stmt-days', '45');
   await page.waitForTimeout(150);
   t = await table();
   assert.ok(t.includes('Recente 40 dias') && t.includes('Recente 5 dias'));
-  assert.match(t, /Saldo anterior R\$\s?1\.140,00/);
+  assert.match(t, /Saldo anterior R\$\s?1\.440,00/);
 
   log('exportar CSV: saldo anterior, valores com sinal e estorno');
   await pickPeriod('all');
@@ -93,7 +94,7 @@ try {
   const fs = await import('node:fs');
   const csv = fs.readFileSync(await download.path(), 'utf8');
   assert.match(download.suggestedFilename(), /^extrato-banco-extrato-corrente-todo-periodo\.csv$/);
-  assert.ok(csv.includes('Saldo anterior') && csv.includes('Estorno de receita') && csv.includes('1173,00'));
+  assert.ok(csv.includes('Saldo anterior') && csv.includes('Estorno de receita') && csv.includes('1473,00'));
   assert.ok(csv.includes('-300,00'), 'compensação do estorno com sinal negativo');
 
   log('Bancos → link "Extrato" abre a conta certa sem recarregar a página');
@@ -109,11 +110,6 @@ try {
   await page.selectOption('#stmt-account', 'accB');
   await page.waitForFunction(() => /De Banco Extrato — Corrente — Reserva/.test(document.querySelector('#stmt-table')?.innerText ?? ''));
   assert.match(await card('Saldo atual da conta'), money('20,00'));
-
-  log('Bancos avisa que o saldo da conta inclui o estorno de lançamento anterior à abertura');
-  await page.goto(`${app.base}/pages/bancos.html`);
-  await page.waitForSelector('#reversal-adjustment-notice', { timeout: 30000 });
-  assert.match(await page.locator('#reversal-adjustment-notice').innerText(), /Corrente.*300,00/s);
 
   log('Receitas: filtros de conta e de período (últimos 30 dias carrega e recorta pela data prevista)');
   await page.goto(`${app.base}/pages/receitas.html`);

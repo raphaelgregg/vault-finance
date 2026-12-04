@@ -705,7 +705,7 @@
      "id": "extrato",
      "heading": "Extrato",
      "level": 2,
-     "md": "Cada conta tem o botão **Extrato** (`/extrato?conta=<id>`): todas as movimentações que compõem o saldo, para auditar — ver [Extrato da conta](doc:extrato). Quando um estorno de lançamento anterior à data de abertura altera o saldo, a tela mostra o aviso `#reversal-adjustment-notice`."
+     "md": "Cada conta tem o botão **Extrato** (`/extrato?conta=<id>`): todas as movimentações que compõem o saldo, para auditar — ver [Extrato da conta](doc:extrato)."
     },
     {
      "id": "acoes",
@@ -1383,7 +1383,7 @@
      "id": "estornos-e-data-de-abertura",
      "heading": "Estornos e data de abertura",
      "level": 2,
-     "md": "- Receita, despesa, transferência e fatura estornadas **mudam de status** no servidor (a fatura perde `accountId`); recebimento de devedor e movimento de meta continuam gravados. Por isso o extrato lê `reversals` (por `accountId`, `fromAccountId` e `toAccountId`) e mostra **um par**: o original (data original) e a **compensação** (data do estorno).\n- Cada perna segue a regra de `openingDate` por conta própria. **Estornar hoje algo recebido antes da abertura reduz o saldo** (o dinheiro saiu da conta — antes da VF-FEAT-02 esse estorno não alterava o saldo). Com as duas datas dentro (ou fora) do período contado o efeito líquido é zero.\n- `reversalAdjustments` lista as contas afetadas; *Bancos* mostra o aviso `#reversal-adjustment-notice`. O servidor (`balanceOf`, `server/finance/core.mjs`) usa o mesmo razão (consulta também `reversals` por `fromAccountId`/`toAccountId`)."
+     "md": "- Receita, despesa, transferência e fatura estornadas **mudam de status** no servidor (a fatura perde `accountId`); recebimento de devedor e movimento de meta continuam gravados. Por isso o extrato lê `reversals` (por `accountId`, `fromAccountId` e `toAccountId`) e mostra **um par**: o original (data original) e a **compensação** (data do estorno).\n- **O par tem sempre efeito líquido zero** no saldo: estorno é correção de registro. Se as duas datas estão dentro do período contado, as duas linhas contam (o saldo corrido move e devolve); se **qualquer uma** é anterior à `openingDate`, as duas ficam em cinza e **fora** do saldo.\n- Decisão registrada (VF-FEAT-02): uma versão inicial deixava a compensação posterior à abertura contar sozinha (\"o dinheiro saiu da conta\"). Dados reais de cadastro inicial errado (transferência lançada antes da abertura e estornada depois com o motivo \"falha\") mostraram que isso **infla o saldo**: o saldo de abertura é o saldo real informado e não contém lançamentos que nunca aconteceram. A regra foi revertida; `tests/model/statement.test.mjs` fixa o caso.\n- Para acertar uma diferença real, use **Ajustar saldo** em Bancos (muda só o saldo de abertura). O servidor (`balanceOf`, `server/finance/core.mjs`) usa o mesmo razão e consulta também `reversals` por `fromAccountId`/`toAccountId`."
     },
     {
      "id": "tela",
