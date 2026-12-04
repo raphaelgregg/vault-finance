@@ -61,6 +61,8 @@ try {
       const before = problems.length;
       const text = await open(name);
       assert.ok(text.length > 40, `${step}: tela em branco (conteúdo: "${text}")`);
+      // Valores JS vazando para a tela (replaceChildren(null) etc.): nenhuma tela pode exibir esses textos soltos.
+      assert.equal(/(^|\s)(null|undefined|NaN|\[object \w+\])(\s|$)/.test(text), false, `${step}: texto técnico solto na tela (null/undefined/NaN/[object])`);
       const fresh = problems.slice(before).filter((p) => p.startsWith('pageerror') || /Uncaught|TypeError|ReferenceError/.test(p));
       assert.deepEqual(fresh, [], `${step}: erro de JavaScript`);
       console.info(`  ✓ ${step}`);

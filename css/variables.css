@@ -24,6 +24,9 @@
   --expense: #c0392b;
   --expense-soft: #fbe7e4;
   --warning: #b7791f;
+  --warning-text: #8a5a12;
+  --on-brand: #ffffff;
+  --brand-text: var(--brand-600);
   --info: #2a6fdb;
 
   /* Espaçamento (escala 4px) */
@@ -73,6 +76,9 @@
   --brand-500: #3aa981;
   --brand-600: #2c8b69;
   --brand-100: #1d3b31;
+  --brand-text: #5fcfa6;
+  --on-brand: #0b1a14;
+  --warning-text: #e0b25a;
   --hero-bg: #1b4d3d;
   --income: #4cc38a;
   --income-soft: #16332a;

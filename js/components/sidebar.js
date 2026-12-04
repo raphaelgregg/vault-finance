@@ -55,7 +55,7 @@ export function mountSidebar(root, { activeId } = {}) {
   collapseButton.addEventListener('click', () => {
     // Até 1024px o menu é uma gaveta (o CSS ignora data-collapsed): o botão fecha a gaveta.
     if (window.matchMedia('(max-width: 1024px)').matches) {
-      app.dataset.mobileOpen = 'false';
+      setMobile(false);
       return;
     }
     const next = app.dataset.collapsed !== 'true';
@@ -67,6 +67,26 @@ export function mountSidebar(root, { activeId } = {}) {
   root.replaceChildren(brand, nav, el('div', { class: 'sidebar__footer' }, [collapseButton]));
   renderCollapseButton();
 
+  // Gaveta (≤1024px): fundo clicável, ESC fecha, `aria-expanded` nos botões que a controlam e foco volta ao abridor.
+  const backdrop = el('div', { class: 'sidebar-backdrop', 'aria-hidden': 'true' });
+  app.append(backdrop);
+  let opener = null;
+  const setMobile = (open) => {
+    app.dataset.mobileOpen = String(open);
+    document.querySelectorAll('[aria-controls="sidebar"]').forEach((b) => b.setAttribute('aria-expanded', String(open)));
+    if (open) {
+      opener = document.activeElement;
+      (nav.querySelector('[aria-current="page"]') ?? nav.querySelector('a'))?.focus();
+    } else if (opener?.isConnected && root.contains(document.activeElement)) {
+      opener.focus();
+      opener = null;
+    }
+  };
+  backdrop.addEventListener('click', () => setMobile(false));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && app.dataset.mobileOpen === 'true' && !document.querySelector('[role="dialog"]')) setMobile(false);
+  });
+
   return {
     /** Marca o item da página atual (navegação sem recarregar, VF-PERF-02); páginas fora do menu desmarcam todos. */
     setActive(id) {
@@ -74,14 +94,8 @@ export function mountSidebar(root, { activeId } = {}) {
         if (itemId === id) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
       }
     },
-    closeMobile() {
-      app.dataset.mobileOpen = 'false';
-    },
-    openMobile() {
-      app.dataset.mobileOpen = 'true';
-    },
-    toggleMobile() {
-      app.dataset.mobileOpen = app.dataset.mobileOpen === 'true' ? 'false' : 'true';
-    },
+    closeMobile() { setMobile(false); },
+    openMobile() { setMobile(true); },
+    toggleMobile() { setMobile(app.dataset.mobileOpen !== 'true'); },
   };
 }

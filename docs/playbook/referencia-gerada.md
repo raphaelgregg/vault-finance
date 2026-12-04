@@ -180,7 +180,7 @@ Motor exigido: `node >=24`.
 
 ## Tarefas do PLAN.md
 
-85 concluídas, 0 abertas.
+86 concluídas, 0 abertas.
 
 | ID | Estado | Título |
 | --- | --- | --- |
@@ -249,6 +249,7 @@ Motor exigido: `node >=24`.
 | `VF-UX-01` | concluída | Ordenação e filtro em todas as tabelas |
 | `VF-UX-02` | concluída | Layout, modais e responsividade (auditoria + correções) |
 | `VF-QA-01` | concluída | Auditoria de qualidade e validação funcional geral |
+| `VF-UX-10` | concluída | Auditoria de UX/UI, acessibilidade, responsividade e fluxos |
 | `VF-FEAT-03a` | concluída | Disponível × Investido |
 | `VF-FEAT-03e` | concluída | Visão por banco |
 | `VF-3-01` | concluída | Reduzir duplicação nos services |

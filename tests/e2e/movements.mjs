@@ -50,7 +50,7 @@ try {
   await createAccount('Banco A', 'Conta A', 'checking', '1.000,00');
   await createAccount('Banco B', 'Conta B', 'savings', '');
   assert.match(await rows().filter({ hasText: 'Conta A' }).innerText(), /R\$\s?1\.000,00/); // regressão: coluna lia campo inexistente
-  assert.match(await content(), /Saldo atual derivado das movimentações/); // saldo atual calculado ao abrir a tela
+  assert.match(await content(), /calculado das movimentações; nada é gravado/); // saldo atual calculado ao abrir a tela
 
   log('seed: categorias via service');
   const cats = await page.evaluate(async () => {
@@ -189,7 +189,7 @@ try {
   await go('bancos');
   // A: 1000 + 2000 (recebida) − 300 (paga) − 500 (transferência confirmada) = 2200 · B: 500
   await page.getByRole('button', { name: 'Recalcular saldo atual' }).click();
-  await waitText(/Saldo atual derivado/);
+  await waitText(/calculado das movimentações/);
   assert.match(await rows().filter({ hasText: 'Conta A' }).innerText(), /R\$\s?2\.200,00/);
   assert.match(await rows().filter({ hasText: 'Conta B' }).innerText(), /R\$\s?500,00/);
   assert.match(await content(), /R\$\s?2\.700,00/);
@@ -233,7 +233,7 @@ try {
   await reverse('Estornar Salário UI', /Salário UI/);
   await go('bancos');
   await page.getByRole('button', { name: 'Recalcular saldo atual' }).click();
-  await waitText(/Saldo atual derivado/);
+  await waitText(/calculado das movimentações/);
   assert.match(await rows().filter({ hasText: 'Conta A' }).innerText(), /R\$\s?500,00/); // 1000 − 500 (transferência); estornos devolvem/retiram o que foi liquidado
 
   await page.getByRole('button', { name: 'Excluir Conta A' }).click();

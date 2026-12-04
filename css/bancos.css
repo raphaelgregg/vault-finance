@@ -11,8 +11,8 @@
 .bank-chip:hover { border-color: var(--brand-500); }
 .bank-chip__name { font-size: var(--fs-md); font-weight: 600; }
 .bank-chip__value { font-size: var(--fs-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.bank-chip[aria-pressed="true"] { background: var(--brand-600); border-color: var(--brand-600); color: var(--text-inverse); }
-.bank-chip[aria-pressed="true"] .bank-chip__value { color: rgba(255, 255, 255, 0.85); }
+.bank-chip[aria-pressed="true"] { background: var(--brand-500); border-color: var(--brand-500); color: var(--on-brand); }
+.bank-chip[aria-pressed="true"] .bank-chip__value { color: inherit; opacity: 0.85; }
 
 /* ---------- Indicadores do escopo ---------- */
 .kpi-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }

@@ -98,9 +98,33 @@ export function enhanceTable(table) {
   return true;
 }
 
+/**
+ * Tabelas de CRUD (≥4 colunas com "Ações") viram mini-cartões no celular: a coluna de ações ficava fora da tela.
+ * Rótulos vêm do cabeçalho; linhas acrescentadas depois são rotuladas na próxima passada. Opt-out: `data-no-stack`.
+ */
+function autoStack(table) {
+  if ('noStack' in table.dataset || table.classList.contains('table--stack')) return;
+  const heads = table.tHead?.rows[0] ? [...table.tHead.rows[0].cells] : [];
+  if (heads.length < 4 || !heads.some((th) => th.textContent.trim().toLowerCase() === 'ações')) return;
+  table.classList.add('table--stack');
+  table.dataset.autoStack = 'true';
+}
+
+function labelStackedCells(table) {
+  if (table.dataset.autoStack !== 'true') return;
+  const heads = [...table.tHead.rows[0].cells].map((th) => th.textContent.trim());
+  for (const tr of table.tBodies[0]?.rows ?? []) {
+    [...tr.cells].forEach((td, i) => { if (!td.dataset.label && heads[i]) td.dataset.label = heads[i]; });
+  }
+}
+
 /** Aprimora todas as tabelas dentro de `root`. */
 export function enhanceTables(root = document) {
-  root.querySelectorAll('table.table').forEach((table) => enhanceTable(table));
+  root.querySelectorAll('table.table').forEach((table) => {
+    autoStack(table);
+    labelStackedCells(table);
+    enhanceTable(table);
+  });
 }
 
 /** Liga o aprimoramento automático (uma vez por página): tabelas existentes e as que aparecerem depois (renders, modais). */

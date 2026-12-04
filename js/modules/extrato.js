@@ -52,16 +52,18 @@ export async function render(container, { user } = {}) {
   accountSelect.value = state.accountId;
   const presetSelect = el('select', { id: 'stmt-period', 'aria-label': 'Período' }, PRESETS.map(([value, text]) => el('option', { value, text })));
   presetSelect.value = state.preset;
-  const customInput = el('input', { type: 'number', id: 'stmt-days', min: '1', max: '3650', step: '1', value: state.customDays, 'aria-label': 'Quantidade de dias', hidden: true });
+  const customInput = el('input', { type: 'number', id: 'stmt-days', min: '1', max: '3650', step: '1', value: state.customDays, 'aria-label': 'Quantidade de dias' });
   const nonMovingBox = el('input', { type: 'checkbox', id: 'stmt-nonmoving', checked: true });
   const reloadButton = el('button', { type: 'button', class: 'btn btn--secondary', id: 'stmt-reload', text: 'Recarregar' });
   const csvButton = el('button', { type: 'button', class: 'btn btn--secondary', id: 'stmt-csv', text: 'Exportar CSV' });
   const result = el('div', { id: 'stmt-result', 'aria-live': 'polite' });
 
+  // O campo inteiro (rótulo + input) some fora do modo "personalizado": rótulo sem controle ficava solto na tela.
+  const daysField = el('div', { class: 'field', hidden: true }, [el('label', { for: 'stmt-days', text: 'Dias' }), customInput]);
   const controls = el('div', { class: 'stmt-controls' }, [
     el('div', { class: 'field' }, [el('label', { for: 'stmt-account', text: 'Conta' }), accountSelect]),
     el('div', { class: 'field' }, [el('label', { for: 'stmt-period', text: 'Período' }), presetSelect]),
-    el('div', { class: 'field' }, [el('label', { for: 'stmt-days', text: 'Dias' }), customInput]),
+    daysField,
     el('label', { class: 'field field--check' }, [nonMovingBox, el('span', { text: 'Mostrar previstos e cancelados' })]),
     reloadButton, csvButton,
     el('a', { class: 'btn btn--ghost', href: 'bancos.html', text: 'Voltar para Bancos' }),
@@ -96,7 +98,7 @@ export async function render(container, { user } = {}) {
   function money(cents) { return formatCents(cents); }
 
   function draw() {
-    customInput.hidden = state.preset !== 'custom';
+    daysField.hidden = state.preset !== 'custom';
     csvButton.disabled = !state.loaded;
     if (state.loading) { result.replaceChildren(el('p', { class: 'card__hint', text: 'Lendo as movimentações da conta…' })); return; }
     if (state.loadError) {

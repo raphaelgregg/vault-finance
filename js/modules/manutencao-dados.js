@@ -125,7 +125,7 @@ export async function render(container, ctx) {
           el('div', { id: 'admin-target', class: 'form__row' }, [field('uid alvo', 'target-uid', targetUid), field('Usuários detectados', 'detected-users', detected), detectBtn]),
           el('label', {}, [modeAll, ' Limpar banco inteiro — TODOS os usuários (admin)']),
         ]
-        : [el('p', { class: 'card__hint', id: 'admin-unavailable', text: 'Escopos administrativos (usuário específico / todos os usuários) indisponíveis: seu token não tem a claim admin. Configure-a pelo Admin SDK (ver PLAN.md, VF-2-03w).' })]),
+        : [el('p', { class: 'card__hint', id: 'admin-unavailable', text: 'Escopos administrativos (usuário específico / todos os usuários) indisponíveis: seu token não tem a claim admin. Peça a um administrador para conceder essa permissão.' })]),
       field('Confirmação digitada *', 'clean-phrase', cleanPhrase),
       cleanBtn,
       cleanLog.box,

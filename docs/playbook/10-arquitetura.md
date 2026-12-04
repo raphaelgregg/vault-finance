@@ -76,7 +76,8 @@ O app grava marcas de tempo (User Timing): `vf:boot`, `vf:session`, `vf:shell`, 
 - **`commitAtomic`** (`js/services/firestore.js:264`): lote atômico no cliente (operação + auditorias). **Não é transação**: não lê dentro do lote. Por isso o que depende de saldo vai ao servidor.
 - **Dinheiro e datas:** `js/utils/money.js` converte "1.234,56" ↔ centavos; datas no modelo são texto ISO `AAAA-MM-DD` e viram `Timestamp` só em `toFirestoreData` (`js/services/firestore.js:36`). O servidor usa o mesmo formato (meio-dia UTC).
 - **DOM sem `innerHTML` com dado de usuário.** Use `el()` (`js/components/dom.js`); a opção `html:` é só para ícones literais.
-- **Tabelas:** `js/components/table-tools.js` dá ordenação por cabeçalho e filtro a toda `table.table`.
+- **Tabelas:** `js/components/table-tools.js` dá ordenação por cabeçalho e filtro a toda `table.table`. Tabelas de CRUD (≥4 colunas com "Ações") viram mini-cartões no celular automaticamente (`table--stack`; opt-out `data-no-stack`).
+- **Acessibilidade do casco:** link "Pular para o conteúdo" (`js/app.js`), `#page-content` focável (sem `aria-live`), menu móvel com `aria-expanded`, ESC e fundo clicável (`js/components/sidebar.js`), erros de formulário com `aria-invalid`/`aria-describedby` (`form-kit.js`). Cores sobre o verde da marca usam `--on-brand` (texto escuro no tema escuro).
 - **Paginação por cursor:** `js/services/pager.js`.
 
 ## Estado e dados derivados

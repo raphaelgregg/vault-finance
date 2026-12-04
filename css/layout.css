@@ -105,7 +105,7 @@ p {
   place-items: center;
   border-radius: var(--radius-sm);
   background: var(--brand-500);
-  color: #fff;
+  color: var(--on-brand);
   font-weight: 700;
 }
 
@@ -142,7 +142,7 @@ p {
 
 .nav-item[aria-current="page"] {
   background: var(--brand-100);
-  color: var(--brand-600);
+  color: var(--brand-text);
   font-weight: 600;
 }
 
@@ -275,8 +275,20 @@ p {
     box-shadow: var(--shadow-md);
   }
 
+  .sidebar { visibility: hidden; transition: transform var(--transition), visibility 0s linear var(--transition); }
+
   .app[data-mobile-open="true"] .sidebar {
     transform: translateX(0);
+    visibility: visible;
+    transition: transform var(--transition);
+  }
+
+  .app[data-mobile-open="true"] .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 39;
+    background: rgba(0, 0, 0, 0.4);
   }
 
   .app[data-collapsed="true"] {
@@ -304,9 +316,15 @@ p {
 }
 
 @media (max-width: 640px) {
+  /* Cartões-resumo em 2 colunas e compactos: um por linha empurrava os dados para baixo da dobra. */
   .grid--cards {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
   }
+  .grid--cards > .card { padding: var(--space-3); }
+  .grid--cards > .card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .grid--cards .card__icon { display: none; }
+  .grid--cards .card__value { font-size: var(--fs-lg); white-space: nowrap; }
 
   /* Topbar em celular: o título encolhe com reticências (títulos longos como "Transferências" não cabem ao lado de menu,
      tema, usuário e sair), o chip do usuário trunca e "Sair" vira só o ícone. */

@@ -73,6 +73,13 @@ async function bootstrap() {
     .then((settings) => { if (settings?.theme) applyThemePreference(settings.theme); })
     .catch((error) => console.error('[app] falha ao carregar configurações', error));
 
+  const skip = document.createElement('a');
+  skip.className = 'skip-link';
+  skip.href = '#page-content';
+  skip.textContent = 'Pular para o conteúdo';
+  skip.addEventListener('click', (event) => { event.preventDefault(); $('#page-content').focus(); });
+  document.body.prepend(skip);
+
   const navItem = navItemById(pageId);
   const sidebar = mountSidebar($('#sidebar'), { activeId: pageId });
   const topbar = mountTopbar($('#topbar'), {

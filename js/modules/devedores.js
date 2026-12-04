@@ -26,7 +26,7 @@ import { openDebtorInstallments } from './devedores-parcelas.js';
 
 import { todayInAppZone, currentMonthKey } from '../utils/dates.js';
 import { isPermissionDenied } from '../utils/reversalsAccess.js';
-import { clearErrors, formatCentsInput, formatDate, formatMonth, optionLabel } from '../components/form-kit.js';
+import { clearErrors, formatCentsInput, formatDate, formatMonth, optionLabel, mount } from '../components/form-kit.js';
 export const meta = { title: 'Devedores', icon: 'users' };
 
 let currentUser = null;
@@ -124,7 +124,7 @@ function renderPage() {
     el('div', { class: 'panel__body panel__body--flush' }, [createTableOrEmpty()]),
   ]);
 
-  container.replaceChildren(header, monthBar, failedNotice, cards, panel);
+  mount(container, header, monthBar, failedNotice, cards, panel); // `failedNotice` pode ser null: replaceChildren(null) mostraria o texto "null"
   refreshIcons();
 }
 

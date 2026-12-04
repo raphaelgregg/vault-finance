@@ -117,7 +117,7 @@
    "id": "admin-unavailable",
    "type": null,
    "name": null,
-   "text": "Escopos administrativos (usuário específico / todos os usuários) indisponíveis: seu token não tem a claim admin. Configu",
+   "text": "Escopos administrativos (usuário específico / todos os usuários) indisponíveis: seu token não tem a claim admin. Peça a ",
    "placeholder": null,
    "aria": null,
    "forId": null,

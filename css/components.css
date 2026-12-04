@@ -29,7 +29,7 @@
 
 .btn--primary {
   background: var(--brand-500);
-  color: #fff;
+  color: var(--on-brand);
 }
 
 .btn--primary:hover:not([disabled]) {
@@ -48,7 +48,7 @@
 
 .btn--danger {
   background: var(--expense);
-  color: #fff;
+  color: var(--on-brand);
 }
 
 .btn--icon {
@@ -462,7 +462,7 @@ td.actions { white-space: nowrap; }
 .bar-row__value { font-size: var(--fs-sm); text-align: right; font-variant-numeric: tabular-nums; }
 .bar--income .progress__bar { background: var(--income); }
 .bar--expense .progress__bar { background: var(--expense); }
-.notice { padding: var(--space-3); border: 1px solid var(--warning); border-radius: var(--radius-sm); color: var(--warning); font-size: var(--fs-sm); margin-bottom: var(--space-3); }
+.notice { padding: var(--space-3); border: 1px solid var(--warning); border-radius: var(--radius-sm); color: var(--warning-text); font-size: var(--fs-sm); margin-bottom: var(--space-3); }
 .toolbar { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; margin-bottom: var(--space-3); }
 
 /* Painel de manutenção (VF-2-03u): log por operação, sem estilos inline (CSP). */
@@ -556,3 +556,15 @@ body.modal-open { overflow: hidden; }
 .filter-body { padding: var(--space-4); }
 .filter-row { gap: var(--space-3); flex-wrap: wrap; }
 .filter-field { flex: 1; min-width: 180px; }
+.maint-log:empty { display: none; }
+.skip-link { position: absolute; left: var(--space-3); top: -48px; z-index: 2000; padding: var(--space-2) var(--space-4); background: var(--brand-600); color: var(--on-brand); border-radius: var(--radius-sm); font-weight: 600; text-decoration: none; }
+.skip-link:focus { top: var(--space-3); }
+.sidebar-backdrop { display: none; }
+@media (max-width: 640px) {
+  .filter-field { min-width: 0; flex: 1 1 calc(50% - var(--space-3)); }
+  .panel__header:has(> .btn) { flex-wrap: wrap; }
+  .panel__header:has(> .btn) > div:first-child { flex: 1 1 100%; }
+}
+
+/* Links discretos ("ver", "Ver Bancos"): área de toque mínima de 24px sem mudar a aparência do texto. */
+a.card__hint { display: inline-flex; align-items: center; min-height: 24px; min-width: 24px; }

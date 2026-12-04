@@ -5,7 +5,7 @@
 .pb-search input, .pb-search select { width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; }
 .pb-tags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .pb-chip { border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); border-radius: var(--radius-pill); padding: 2px var(--space-3); font-size: var(--fs-xs); cursor: pointer; }
-.pb-chip.is-on { background: var(--brand-500); border-color: var(--brand-500); color: var(--text-inverse); }
+.pb-chip.is-on { background: var(--brand-500); border-color: var(--brand-500); color: var(--on-brand); }
 .pb-toc__group h3 { margin: var(--space-3) 0 var(--space-1); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); }
 .pb-toc a { display: block; padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); color: var(--text); text-decoration: none; font-size: var(--fs-sm); }
 .pb-toc a:hover { background: var(--surface-2); }

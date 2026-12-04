@@ -120,21 +120,35 @@ export function confirmModal({ title, message, hint, confirmLabel, onConfirm, da
   openModal({ title, body, footer });
 }
 
+/** Liga o erro ao campo para leitores de tela (`aria-invalid` + `aria-describedby`). */
+function markInvalid(form, name, errorEl) {
+  const input = $(`#${name}`, form);
+  if (!input) return null;
+  errorEl.id ||= `${name}-error`;
+  input.setAttribute('aria-invalid', 'true');
+  input.setAttribute('aria-describedby', errorEl.id);
+  return input;
+}
+
 export function clearErrors(form) {
   $$('.form__error', form).forEach((node) => { node.textContent = ''; });
+  $$('[aria-invalid]', form).forEach((node) => { node.removeAttribute('aria-invalid'); node.removeAttribute('aria-describedby'); });
   $$('.form__field', form).forEach((node) => node.classList.remove('form__field--error'));
 }
 
 /** Mostra erros por campo (`.form__error[data-for]`); `_form` vira alerta no próprio formulário. */
 export function showErrors(form, errors) {
+  let first = null;
   for (const [name, message] of Object.entries(errors)) {
     if (name === '_form') continue;
     const errorEl = $(`.form__error[data-for="${name}"]`, form);
     if (errorEl) {
       errorEl.textContent = message;
       $(`#${name}`, form)?.closest('.form__field')?.classList.add('form__field--error');
+      first ??= markInvalid(form, name, errorEl);
     }
   }
+  first?.focus();
   if (errors._form) {
     let holder = $('.form__error[data-for="_form"]', form);
     if (!holder) {
@@ -147,11 +161,13 @@ export function showErrors(form, errors) {
 
 /** Variante dos módulos de movimentação: erros por campo + `_form` em toast (comportamento original). */
 export function showFormErrors(form, errors) {
+  let first = null;
   for (const [name, message] of Object.entries(errors)) {
     const errorEl = $(`.form__error[data-for="${name}"]`, form);
-    if (errorEl) errorEl.textContent = message;
+    if (errorEl) { errorEl.textContent = message; first ??= markInvalid(form, name, errorEl); }
     $(`#${name}`, form)?.closest('.form__field')?.classList.add('form__field--error');
   }
+  first?.focus();
   if (errors._form) toast(errors._form, 5000);
 }
 
