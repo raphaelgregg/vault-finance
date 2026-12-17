@@ -343,6 +343,41 @@ export function debtorsOverview(debtors = [], pendingFn = () => 0) {
     .sort((a, b) => b.pendingCents - a.pendingCents || String(a.name).localeCompare(String(b.name)));
 }
 
+/**
+ * Quadro "Minha posição" (VF-FEAT-04) — puro. Reúne, em quatro blocos, o que o dashboard já calcula:
+ * EM CONTA (disponível + investido), A RECEBER (receitas pendentes + devedores no mês), A PAGAR (despesas pendentes +
+ * faturas a pagar) e POR DEVEDOR. Fechamento: `projectedCents = disponível + a receber − a pagar` (mesmo critério da
+ * posição líquida: investimentos ficam de fora). Qualquer parcela `null` (fonte indisponível) torna nulo o bloco que a
+ * contém e a projeção — nunca se mostra um total parcial como se fosse completo.
+ * `debtorRows`: [{ id, name, lentCents, receivedCents, monthDueCents, pendingCents }] (de `debtorsOverview`).
+ */
+export function positionSummary({
+  availableCents = null, investedCents = null, pendingIncomeCents = null, pendingExpenseCents = null,
+  debtorsMonthCents = null, invoicesDueCents = null, debtorRows = null,
+} = {}) {
+  const add = (...parts) => (parts.some((p) => p === null || p === undefined) ? null : parts.reduce((t, p) => t + cents(p), 0));
+  const inAccountCents = add(availableCents, investedCents);
+  const receivableCents = add(pendingIncomeCents, debtorsMonthCents);
+  const payableCents = add(pendingExpenseCents, invoicesDueCents);
+  const projectedCents = availableCents === null || availableCents === undefined || receivableCents === null || payableCents === null
+    ? null
+    : cents(availableCents) + receivableCents - payableCents;
+  const debtors = debtorRows === null || debtorRows === undefined ? null : {
+    rows: debtorRows,
+    lentCents: debtorRows.reduce((t, d) => t + cents(d.lentCents), 0),
+    receivedCents: debtorRows.reduce((t, d) => t + cents(d.receivedCents), 0),
+    pendingCents: debtorRows.reduce((t, d) => t + cents(d.pendingCents), 0),
+    monthDueCents: debtorRows.some((d) => d.monthDueCents === null || d.monthDueCents === undefined) ? null : debtorRows.reduce((t, d) => t + cents(d.monthDueCents), 0),
+  };
+  return {
+    inAccount: { availableCents, investedCents, totalCents: inAccountCents },
+    receivable: { incomesCents: pendingIncomeCents, debtorsCents: debtorsMonthCents, totalCents: receivableCents },
+    payable: { expensesCents: pendingExpenseCents, invoicesCents: invoicesDueCents, totalCents: payableCents },
+    debtors,
+    projectedCents,
+  };
+}
+
 /** Assinaturas ATIVAS por próxima cobrança. Retorna [{ id, name, amountCents, periodicity, nextChargeDate, viaCard, monthlyCents }]. `monthlyFn` = `subscriptionMonthlyCents`. */
 export function subscriptionsOverview(subscriptions = [], monthlyFn = () => 0) {
   return subscriptions

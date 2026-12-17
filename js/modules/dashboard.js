@@ -138,6 +138,55 @@ function draw(container, data, rerender) {
     ]),
   ]);
 
+  // ---- 1b. Minha posição: em conta · a receber · a pagar · por devedor (só recombina o que já foi carregado) ----
+  const pos = data.position;
+  const part = (label, value) => el('li', {}, [el('span', { text: label }), el('strong', { text: money(value) })]);
+  const posBlock = (title, total, parts, hint, toneClass = '') => el('article', { class: 'card' }, [
+    el('div', { class: 'card__head' }, [el('span', { text: title })]),
+    el('div', { class: `card__value${toneClass}`, text: money(total) }),
+    el('ul', { class: 'position__parts' }, parts),
+    el('p', { class: 'card__hint', text: hint }),
+  ]);
+  const positionGrid = el('div', { class: 'grid grid--cards' }, [
+    posBlock('Em conta', pos.inAccount.totalCents, [part('Disponível', pos.inAccount.availableCents), part('Investido', pos.inAccount.investedCents)],
+      'Saldo atual das contas ativas, derivado dos lançamentos.'),
+    posBlock('A receber', pos.receivable.totalCents, [part('Receitas previstas', pos.receivable.incomesCents), part(`Devedores em ${formatMonth(data.month)}`, pos.receivable.debtorsCents)],
+      `Receitas pendentes de ${period.label} + parcelas de devedores do mês.`, ' stat__value--income'),
+    posBlock('A pagar', pos.payable.totalCents, [part('Despesas pendentes', pos.payable.expensesCents), part('Faturas de cartão', pos.payable.invoicesCents)],
+      `Despesas pendentes de ${period.label} + faturas vencidas e a próxima de cada cartão.`, ' stat__value--expense'),
+  ]);
+  const debtorPos = pos.debtors;
+  const positionPanel = el('section', { class: 'panel', id: 'dashboard-position' }, [
+    el('div', { class: 'panel__header' }, [el('div', {}, [
+      el('h2', { text: 'Minha posição' }),
+      el('p', { class: 'card__hint', text: 'Quatro números para entender o dinheiro: o que há em conta, o que entra, o que sai e quanto cada devedor deve.' }),
+    ])]),
+    el('div', { class: 'panel__body' }, [
+      positionGrid,
+      el('p', { class: 'card__hint', id: 'dashboard-position-projected' }, [
+        el('strong', { text: `Posição projetada: ${money(pos.projectedCents)}` }),
+        el('span', { text: ' = disponível + a receber − a pagar (investimentos ficam de fora). Se algum bloco estiver "—", a fonte não carregou e o total não é exibido.' }),
+      ]),
+    ]),
+    el('div', { class: 'panel__body panel__body--flush' }, [
+      debtorPos === null
+        ? el('p', { class: 'card__hint', role: 'status', text: unavailable })
+        : debtorPos.rows.length
+          ? dataTable({
+            columns: [
+              { key: 'name', label: 'Devedor' },
+              { key: 'lentCents', label: 'Emprestado', numeric: true, render: (v) => formatCents(v) },
+              { key: 'receivedCents', label: 'Recebido', numeric: true, render: (v) => formatCents(v) },
+              { key: 'monthDueCents', label: `A receber em ${formatMonth(data.month)}`, numeric: true, render: (v) => (v === null ? '—' : formatCents(v)) },
+              { key: 'pendingCents', label: 'Falta receber', numeric: true, render: (v) => formatCents(v) },
+            ],
+            rows: [...debtorPos.rows, { id: '__total', name: 'Total', lentCents: debtorPos.lentCents, receivedCents: debtorPos.receivedCents, monthDueCents: debtorPos.monthDueCents, pendingCents: debtorPos.pendingCents }],
+            compact: true, stack: true,
+          })
+          : emptyBlock('hand-coins', 'Ninguém te deve', 'Devedores em aberto aparecem aqui.'),
+    ]),
+  ]);
+
   // ---- 2. Pontos de atenção em linguagem simples ----
   const alerts = [];
   if (result && result.resultCents < 0) alerts.push(`As despesas pagas superaram as receitas recebidas em ${formatCents(-result.resultCents)} (${period.label}).`);
@@ -384,6 +433,6 @@ function draw(container, data, rerender) {
     ])]
     : forecastParts;
 
-  mount(container, header, monthBar, failedNotice, balanceUnavailableNotice, notice, summary, attention, snapshot, monthSection, seriesPanel, monthRefNote, refSection, ...forecastBlocks, note, upcoming);
+  mount(container, header, monthBar, failedNotice, balanceUnavailableNotice, notice, summary, positionPanel, attention, snapshot, monthSection, seriesPanel, monthRefNote, refSection, ...forecastBlocks, note, upcoming);
   refreshIcons();
 }

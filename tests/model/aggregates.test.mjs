@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   budgetSpentCents, budgetProgress, budgetRows, summarizeBudgetRows,
   monthResult, totalBalanceCents, upcomingDue, totalsByCategory, monthlySeries, sumSeries, toCsv,
-  periodResult, periodSeries, accountsOverview, cardsOverview, debtorsOverview, subscriptionsOverview,
+  periodResult, periodSeries, accountsOverview, cardsOverview, debtorsOverview, subscriptionsOverview, positionSummary,
 } from '../../js/core/aggregates.js';
 import { monthBounds, monthsBetween, resolvePeriod } from '../../js/utils/dates.js';
 import { validateEntity } from '../../js/core/model.js';
@@ -235,5 +235,42 @@ describe('cardMonthInvoice — fatura do cartão no mês', () => {
     assert.equal(cardMonthInvoice(invoices, purchases, '2027-02').totalCents, 480);
     assert.equal(cardMonthInvoice(invoices, purchases, '2027-03'), null);
     assert.equal(cardMonthInvoice(invoices, purchases, '2030-01'), null);
+  });
+});
+
+describe('positionSummary — quadro "Minha posição" (VF-FEAT-04)', () => {
+  const rows = [
+    { id: 'd1', name: 'Ana', lentCents: 100_00, receivedCents: 40_00, monthDueCents: 20_00, pendingCents: 60_00 },
+    { id: 'd2', name: 'Beto', lentCents: 50_00, receivedCents: 0, monthDueCents: 0, pendingCents: 50_00 },
+  ];
+  const base = { availableCents: 1000_00, investedCents: 500_00, pendingIncomeCents: 300_00, pendingExpenseCents: 200_00, debtorsMonthCents: 20_00, invoicesDueCents: 150_00, debtorRows: rows };
+
+  it('fecha: projetado = disponível + a receber − a pagar (investido fica de fora)', () => {
+    const p = positionSummary(base);
+    assert.equal(p.inAccount.totalCents, 1500_00);
+    assert.equal(p.receivable.totalCents, 320_00);
+    assert.equal(p.payable.totalCents, 350_00);
+    assert.equal(p.projectedCents, 1000_00 + 320_00 - 350_00);
+  });
+  it('totaliza os devedores', () => {
+    const { debtors } = positionSummary(base);
+    assert.deepEqual([debtors.lentCents, debtors.receivedCents, debtors.pendingCents, debtors.monthDueCents], [150_00, 40_00, 110_00, 20_00]);
+  });
+  it('fonte indisponível (null) anula o bloco e a projeção, nunca um total parcial', () => {
+    const p = positionSummary({ ...base, invoicesDueCents: null });
+    assert.equal(p.payable.totalCents, null);
+    assert.equal(p.projectedCents, null);
+    assert.equal(p.receivable.totalCents, 320_00);
+    assert.equal(positionSummary({ ...base, availableCents: null }).projectedCents, null);
+  });
+  it('zeros são valores válidos; sem devedores = lista vazia; sem fonte = null', () => {
+    const z = positionSummary({ availableCents: 0, investedCents: 0, pendingIncomeCents: 0, pendingExpenseCents: 0, debtorsMonthCents: 0, invoicesDueCents: 0, debtorRows: [] });
+    assert.equal(z.projectedCents, 0);
+    assert.equal(z.debtors.pendingCents, 0);
+    assert.equal(positionSummary({}).debtors, null);
+  });
+  it('devedor sem valor do mês (null) deixa o total do mês indisponível', () => {
+    const p = positionSummary({ ...base, debtorRows: [{ ...rows[0], monthDueCents: null }] });
+    assert.equal(p.debtors.monthDueCents, null);
   });
 });

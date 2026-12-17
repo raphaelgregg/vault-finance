@@ -251,6 +251,10 @@ p {
   grid-column: 1 / -1;
 }
 
+/* Dashboard — "Minha posição": linhas de composição de cada bloco (VF-FEAT-04). */
+.position__parts { list-style: none; margin: var(--space-2) 0; padding: 0; display: grid; gap: var(--space-1); font-size: var(--fs-sm); }
+.position__parts li { display: flex; justify-content: space-between; gap: var(--space-3); }
+
 .attention {
   margin: 0;
   padding-left: var(--space-5);

@@ -27,6 +27,7 @@ import {
   totalBalanceCents,
   balanceBreakdownCents,
   upcomingDue,
+  positionSummary,
 } from '../core/aggregates.js';
 import { getBudgetProgress } from './budgets.js';
 import { loadMonthlyForecast } from './forecast.js';
@@ -157,14 +158,24 @@ export async function loadDashboard(uid, io = {}) {
   const netPositionCents = hasSources && debtorMonth !== null ? availableCents + debtorMonth - cardsView.dueCents : null;
   const netPositionWithAllDebtorsCents = hasSources && debtorsSummary ? availableCents + debtorsSummary.pendingCents - cardsView.dueCents : null;
 
+  // Quadro "Minha posição": só recombina o que já foi lido acima (nenhuma leitura nova, nada gravado).
+  const pendingOfPeriod = monthPending ? monthForecast({ incomeCents: 0, expenseCents: 0 }, monthPending.incomes, monthPending.expenses) : null;
+  const debtorsList = debtors
+    ? debtorsOverview(debtors, debtorPendingCents).map((d) => ({ ...d, monthDueCents: debtorMonth === null ? null : (debtorMonthById.get(d.id) ?? 0) }))
+    : null;
+  const position = positionSummary({
+    availableCents, investedCents, pendingIncomeCents: pendingOfPeriod ? pendingOfPeriod.incomeCents : null,
+    pendingExpenseCents: pendingOfPeriod ? pendingOfPeriod.expenseCents : null, debtorsMonthCents: debtorMonth,
+    invoicesDueCents: cardsView ? cardsView.dueCents : null, debtorRows: debtorsList,
+  });
+
   return {
     period,
+    position,
     series,
     accounts: loaded ? accountsOverview(accounts, loaded.balances, accountLabel, ACCOUNT_TYPE_LABELS) : null,
     cardsView,
-    debtorsList: debtors
-      ? debtorsOverview(debtors, debtorPendingCents).map((d) => ({ ...d, monthDueCents: debtorMonth === null ? null : (debtorMonthById.get(d.id) ?? 0) }))
-      : null,
+    debtorsList,
     subscriptionsList: subscriptions ? subscriptionsOverview(subscriptions, subscriptionMonthlyCents) : null,
     subscriptionsSummary: subscriptions ? summarizeSubscriptions(subscriptions) : null,
     netPositionCents,
