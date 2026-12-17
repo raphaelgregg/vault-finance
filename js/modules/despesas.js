@@ -10,7 +10,7 @@ import { brDateInput } from '../components/date-input.js';
 import { el, $, toast, refreshIcons } from '../components/dom.js';
 import { openModal, closeModal } from '../components/modal.js';
 import { createMonthSummary, monthChoices, stepMonthSelect } from '../components/month-summary.js';
-import { formatCentsInput, formatDate, clearErrors, showFormErrors as showErrors, confirmModal } from '../components/form-kit.js';
+import { toggleSettledDate, formatCentsInput, formatDate, clearErrors, showFormErrors as showErrors, confirmModal } from '../components/form-kit.js';
 import { filterMovements, accountLabel } from '../core/model.js';
 import { summarizeMovements } from '../core/aggregates.js';
 import {
@@ -34,6 +34,7 @@ import { listCategories, categoryLabel } from '../services/categories.js';
 import { listAccounts } from '../services/accounts.js';
 
 import { todayInAppZone, currentMonthKey } from '../utils/dates.js';
+import { rememberChoice, recallChoice } from '../utils/lastChoice.js';
 import { newOperationId } from '../services/financeApi.js';
 import { openReversalModal } from '../components/reversal-modal.js';
 export const meta = { title: 'Despesas', icon: 'trending-down' };
@@ -444,6 +445,9 @@ function openExpenseModal(expense = null) {
   const statuses = getExpenseStatusOptions();
   const expenseCategories = categoriesCache.filter((c) => c.kind === 'expense' || c.kind === 'both');
   const activeAccounts = accountsCache.filter((a) => a.status === 'active');
+  // Novo lançamento: repete a última conta/categoria usadas (conveniência; vazio se não existirem mais).
+  const lastAccount = expense ? '' : recallChoice('expense.account', activeAccounts.map((a) => a.id));
+  const lastCategory = expense ? '' : recallChoice('expense.category', expenseCategories.map((c) => c.id));
 
   const form = el('form', { id: 'expense-form', novalidate: true }, [
     el('div', { class: 'form__row' }, [
@@ -466,10 +470,11 @@ function openExpenseModal(expense = null) {
           id: 'categoryId',
           name: 'categoryId',
           required: true,
+          onChange: (e) => rememberChoice('expense.category', e.target.value),
         }, [
-          el('option', { value: '', disabled: true, selected: !expense }, 'Selecione uma categoria'),
+          el('option', { value: '', disabled: true, selected: !expense && !lastCategory }, 'Selecione uma categoria'),
           ...expenseCategories.map((c) =>
-            el('option', { value: c.id, selected: expense?.categoryId === c.id }, categoryLabel(c))
+            el('option', { value: c.id, selected: expense ? expense.categoryId === c.id : c.id === lastCategory }, categoryLabel(c))
           ),
         ]),
         el('span', { class: 'form__error', 'data-for': 'categoryId' }),
@@ -495,10 +500,11 @@ function openExpenseModal(expense = null) {
           id: 'accountId',
           name: 'accountId',
           required: true,
+          onChange: (e) => rememberChoice('expense.account', e.target.value),
         }, [
-          el('option', { value: '', disabled: true, selected: !expense }, 'Selecione uma conta'),
+          el('option', { value: '', disabled: true, selected: !expense && !lastAccount }, 'Selecione uma conta'),
           ...activeAccounts.map((a) =>
-            el('option', { value: a.id, selected: expense?.accountId === a.id }, accountLabel(a))
+            el('option', { value: a.id, selected: expense ? expense.accountId === a.id : a.id === lastAccount }, accountLabel(a))
           ),
         ]),
         el('span', { class: 'form__error', 'data-for': 'accountId' }),
@@ -637,6 +643,7 @@ function openExpenseModal(expense = null) {
     submitBtn.textContent = isEdit ? 'Salvar alterações' : 'Criar despesa';
   }
 
+  toggleSettledDate(form, { settled: 'paid', dateId: 'paidDate' });
   form.addEventListener('submit', handleSubmit);
   $('#description', form).focus();
 }

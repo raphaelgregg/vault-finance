@@ -10,7 +10,7 @@ import { brDateInput } from '../components/date-input.js';
 import { el, $, toast, refreshIcons } from '../components/dom.js';
 import { openModal, closeModal } from '../components/modal.js';
 import { createMonthSummary, monthChoices, stepMonthSelect } from '../components/month-summary.js';
-import { formatCentsInput, formatDate, clearErrors, showFormErrors as showErrors, confirmModal } from '../components/form-kit.js';
+import { toggleSettledDate, formatCentsInput, formatDate, clearErrors, showFormErrors as showErrors, confirmModal } from '../components/form-kit.js';
 import { filterMovements, accountLabel } from '../core/model.js';
 import { summarizeMovements } from '../core/aggregates.js';
 import {
@@ -33,6 +33,7 @@ import { listCategories, categoryLabel } from '../services/categories.js';
 import { listAccounts } from '../services/accounts.js';
 
 import { todayInAppZone, currentMonthKey } from '../utils/dates.js';
+import { rememberChoice, recallChoice } from '../utils/lastChoice.js';
 import { newOperationId } from '../services/financeApi.js';
 import { openReversalModal } from '../components/reversal-modal.js';
 export const meta = { title: 'Receitas', icon: 'trending-up' };
@@ -424,6 +425,9 @@ function openIncomeModal(income = null) {
   const statuses = getIncomeStatusOptions();
   const incomeCategories = categoriesCache.filter((c) => c.kind === 'income' || c.kind === 'both');
   const activeAccounts = accountsCache.filter((a) => a.status === 'active');
+  // Novo lançamento: repete a última conta/categoria usadas (conveniência; vazio se não existirem mais).
+  const lastAccount = income ? '' : recallChoice('income.account', activeAccounts.map((a) => a.id));
+  const lastCategory = income ? '' : recallChoice('income.category', incomeCategories.map((c) => c.id));
 
   const form = el('form', { id: 'income-form', novalidate: true }, [
     el('div', { class: 'form__row' }, [
@@ -446,10 +450,11 @@ function openIncomeModal(income = null) {
           id: 'categoryId',
           name: 'categoryId',
           required: true,
+          onChange: (e) => rememberChoice('income.category', e.target.value),
         }, [
-          el('option', { value: '', disabled: true, selected: !income }, 'Selecione uma categoria'),
+          el('option', { value: '', disabled: true, selected: !income && !lastCategory }, 'Selecione uma categoria'),
           ...incomeCategories.map((c) =>
-            el('option', { value: c.id, selected: income?.categoryId === c.id }, categoryLabel(c))
+            el('option', { value: c.id, selected: income ? income.categoryId === c.id : c.id === lastCategory }, categoryLabel(c))
           ),
         ]),
         el('span', { class: 'form__error', 'data-for': 'categoryId' }),
@@ -475,10 +480,11 @@ function openIncomeModal(income = null) {
           id: 'accountId',
           name: 'accountId',
           required: true,
+          onChange: (e) => rememberChoice('income.account', e.target.value),
         }, [
-          el('option', { value: '', disabled: true, selected: !income }, 'Selecione uma conta'),
+          el('option', { value: '', disabled: true, selected: !income && !lastAccount }, 'Selecione uma conta'),
           ...activeAccounts.map((a) =>
-            el('option', { value: a.id, selected: income?.accountId === a.id }, accountLabel(a))
+            el('option', { value: a.id, selected: income ? income.accountId === a.id : a.id === lastAccount }, accountLabel(a))
           ),
         ]),
         el('span', { class: 'form__error', 'data-for': 'accountId' }),
@@ -592,6 +598,7 @@ function openIncomeModal(income = null) {
     submitBtn.textContent = isEdit ? 'Salvar alterações' : 'Criar receita';
   }
 
+  toggleSettledDate(form, { settled: 'received', dateId: 'receivedDate' });
   form.addEventListener('submit', handleSubmit);
   $('#description', form).focus();
 }

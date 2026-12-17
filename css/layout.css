@@ -388,3 +388,10 @@ body[data-navigating="true"]::before {
 @media (prefers-reduced-motion: reduce) {
   body[data-navigating="true"]::before { animation: none; transform: scaleX(0.5); opacity: 0.6; }
 }
+
+/* Facilidade de uso no celular: alvos de toque de 44px e campos com 16px (evita o zoom automático do iOS ao focar). */
+@media (max-width: 640px) {
+  .btn, .form__field input, .form__field select, .form__field textarea { min-height: 44px; }
+  .form__field input, .form__field select, .form__field textarea { font-size: 16px; }
+  .toolbar { flex-wrap: wrap; }
+}

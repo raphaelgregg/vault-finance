@@ -245,3 +245,16 @@ export const todayIso = () => todayInAppZone();
 export function mount(container, ...nodes) {
   container.replaceChildren(...nodes.flat().filter(Boolean));
 }
+
+/**
+ * Mostra o campo de data de liquidação (pagamento/recebimento) só quando o status escolhido é o liquidado ("paid"/"received");
+ * nos demais ele é irrelevante (o serviço o descarta) e só poluía o formulário. Não altera o valor do campo.
+ */
+export function toggleSettledDate(form, { settled, dateId, statusId = 'status' }) {
+  const status = form.querySelector(`#${statusId}`);
+  const field = form.querySelector(`#${dateId}`)?.closest('.form__field');
+  if (!status || !field) return;
+  const sync = () => { field.hidden = status.value !== settled; };
+  status.addEventListener('change', sync);
+  sync();
+}

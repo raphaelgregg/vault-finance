@@ -68,3 +68,5 @@ No modal de parcelas (`devedores-parcelas.js`) há dois botões na barra de ferr
 ## Residual rola para o mês seguinte (VF-FEAT-05)
 
 O fechamento do mês (`debtorMonthStatement`, também usado pelo dashboard e pela previsão) soma, além das parcelas do mês, o **restante não recebido de meses anteriores** (`residual: true`, `residualCents`). Recebimento parcial abate a parcela e só o restante rola; meses futuros nunca entram. Na lista de dívidas, o mês escolhido mostra essas parcelas com o mês de origem. A quitação em lote por mês continua **só do mês** (o residual é quitado por parcela).
+
+Os formulários de recebimento/quitação já vêm com a **última conta que recebe** usada (VF-UX-11, `lastChoice.js`).

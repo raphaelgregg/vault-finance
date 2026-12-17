@@ -38,3 +38,7 @@ A previsão vem de `js/services/forecast.js` → `monthlyForecast` em `js/core/f
 - Sem dados, mostra zeros e estados vazios: **nada é demonstração**.
 - Mudou uma fonte? Atualize `DASHBOARD_SOURCES` e o tratamento de `failed`.
 - O saldo mostrado aqui precisa bater com **Bancos** e com o servidor (`tests/integration/modules-consistency.test.mjs` confere com um oráculo independente).
+
+## Atalhos e leitura do Resultado (VF-UX-11)
+
+`#dashboard-quick-actions` (logo abaixo do título): Nova despesa, Nova receita, Transferir e Devedores (os três primeiros abrem a página já com o formulário, `#novo`). A dica do **Resultado** informa que ele não inclui recebimentos de devedores, faturas pagas nem metas. No celular (≤640px) botões e campos têm 44px de altura e fonte de 16px.

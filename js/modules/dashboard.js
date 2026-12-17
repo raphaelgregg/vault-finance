@@ -51,6 +51,14 @@ function draw(container, data, rerender) {
   const { period } = data;
   const header = panelHeader({ icon: 'layout-dashboard', title: 'Visão geral', hint: `Receitas e despesas de ${period.label}; contas, cartões, devedores e assinaturas mostram a situação de hoje. Tudo derivado dos seus lançamentos.` });
 
+  // Atalhos de lançamento (também no computador; no celular há o botão "Lançar" da barra inferior): abrem a página já com o formulário.
+  const quickActions = el('nav', { class: 'toolbar', id: 'dashboard-quick-actions', 'aria-label': 'Lançar rapidamente' }, [
+    el('a', { class: 'btn btn--primary', href: 'despesas.html#novo', html: '<i data-lucide="trending-down" aria-hidden="true"></i> Nova despesa' }),
+    el('a', { class: 'btn btn--primary', href: 'receitas.html#novo', html: '<i data-lucide="trending-up" aria-hidden="true"></i> Nova receita' }),
+    el('a', { class: 'btn btn--secondary', href: 'transferencias.html#novo', html: '<i data-lucide="arrow-left-right" aria-hidden="true"></i> Transferir' }),
+    el('a', { class: 'btn btn--secondary', href: 'devedores.html', html: '<i data-lucide="users" aria-hidden="true"></i> Devedores' }),
+  ]);
+
   const notice = data.truncated.length
     ? el('p', { class: 'notice', role: 'status', text: `Leitura limitada em: ${data.truncated.map((k) => COLLECTION_LABELS[k] ?? k).join(', ')}. Saldo e totais podem estar incompletos.` })
     : null;
@@ -129,7 +137,7 @@ function draw(container, data, rerender) {
       ]),
     ]),
     el('dl', { class: 'hero__stats' }, [
-      stat(`Resultado — ${period.label}`, money(result?.resultCents), result ? `Recebido ${formatCents(result.incomeCents)} − pago ${formatCents(result.expenseCents)}${data.overview ? ` · previsto do período ${formatCents(data.overview.forecastResultCents)}` : ''}` : unavailable, tone(result?.resultCents)),
+      stat(`Resultado — ${period.label}`, money(result?.resultCents), result ? `Receitas recebidas ${formatCents(result.incomeCents)} − despesas pagas ${formatCents(result.expenseCents)}${data.overview ? ` · previsto do período ${formatCents(data.overview.forecastResultCents)}` : ''}. Não inclui recebimentos de devedores, faturas de cartão pagas nem metas (esses movem o saldo, veja "Minha posição").` : unavailable, tone(result?.resultCents)),
       stat('Faturas a pagar', data.cardsView ? formatCents(data.cardsView.dueCents) : '—', data.cardsView ? 'Vencidas e a próxima fatura de cada cartão (parcelas futuras não entram)' : unavailable, data.cardsView?.dueCents > 0 ? ' stat__value--expense' : ''),
       period.mode === 'month'
         ? stat(`A receber de devedores — ${period.label}`, money(debtors?.monthDueCents), debtors ? `Total em aberto: ${formatCents(debtors.pendingCents)} (${debtors.openCount} devedor(es))` : unavailable, debtors?.monthDueCents > 0 ? ' stat__value--income' : '')
@@ -433,6 +441,6 @@ function draw(container, data, rerender) {
     ])]
     : forecastParts;
 
-  mount(container, header, monthBar, failedNotice, balanceUnavailableNotice, notice, summary, positionPanel, attention, snapshot, monthSection, seriesPanel, monthRefNote, refSection, ...forecastBlocks, note, upcoming);
+  mount(container, header, quickActions, monthBar, failedNotice, balanceUnavailableNotice, notice, summary, positionPanel, attention, snapshot, monthSection, seriesPanel, monthRefNote, refSection, ...forecastBlocks, note, upcoming);
   refreshIcons();
 }

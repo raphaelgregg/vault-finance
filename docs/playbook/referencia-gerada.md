@@ -149,7 +149,7 @@ Motor exigido: `node >=24`.
 | Pasta | Arquivos |
 | --- | --- |
 | `tests/model/` | 8 |
-| `tests/services/` | 42 |
+| `tests/services/` | 43 |
 | `tests/rules/` | 1 |
 | `tests/integration/` | 12 |
 | `tests/e2e/` | 22 |
@@ -180,7 +180,7 @@ Motor exigido: `node >=24`.
 
 ## Tarefas do PLAN.md
 
-88 concluídas, 1 abertas.
+89 concluídas, 1 abertas.
 
 | ID | Estado | Título |
 | --- | --- | --- |
@@ -253,6 +253,7 @@ Motor exigido: `node >=24`.
 | `VF-UX-10` | concluída | Auditoria de UX/UI, acessibilidade, responsividade e fluxos |
 | `VF-FEAT-04` | concluída | Quadro "Minha posição" no dashboard (opção A: só apresentação) |
 | `VF-FEAT-05` | concluída | Residual de devedor rola para o mês seguinte, aviso ao agendar despesa sem saldo e navegação de mês |
+| `VF-UX-11` | concluída | Uso mais fácil: lançar mais rápido, números mais claros, devedores e celular |
 | `VF-FEAT-03a` | concluída | Disponível × Investido |
 | `VF-FEAT-03e` | concluída | Visão por banco |
 | `VF-3-01` | concluída | Reduzir duplicação nos services |

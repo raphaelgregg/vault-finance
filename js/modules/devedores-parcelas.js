@@ -20,6 +20,7 @@ import { getDebtor, getDebtorStatement } from '../services/debtors.js';
 import { listCards } from '../services/creditCards.js';
 import { listAccounts } from '../services/accounts.js';
 import { describeError } from '../utils/errors.js';
+import { rememberChoice, recallChoice } from '../utils/lastChoice.js';
 import { openReversalModal } from '../components/reversal-modal.js';
 
 const STATUS_LABELS = { pending: 'Pendente', partial: 'Parcial', paid: 'Paga', late: 'Atrasada', cancelled: 'Cancelada' };
@@ -96,7 +97,7 @@ async function openDebtorInstallmentsInner({ user, debtor, onChange, month = 'al
       fields: [
         el('p', { class: 'card__hint', text: `${pending.length} parcela(s) pendente(s) serão quitadas, totalizando ${formatCents(total)}. As compras de cartão não são afetadas.` }),
         field('Data *', 'date', brDateInput({ id: 'date', name: 'date', value: todayIso() })),
-        field('Conta que recebe *', 'accountId', el('select', { id: 'accountId', name: 'accountId' }, selectOptions(activeAccounts, '', { placeholder: 'Selecione uma conta' }))),
+        field('Conta que recebe *', 'accountId', el('select', { id: 'accountId', name: 'accountId', onChange: (e) => rememberChoice('debt.receiveAccount', e.target.value) }, selectOptions(activeAccounts, recallChoice('debt.receiveAccount', activeAccounts.map((a) => a.id)), { placeholder: 'Selecione uma conta' }))),
         field('Observações', 'notes', el('textarea', { id: 'notes', name: 'notes', maxlength: 500, rows: 2 })),
       ],
       submit: (d) => settleDebts(user.uid, debtor.id, groupId ? { groupId } : {}, {
@@ -144,7 +145,7 @@ async function openDebtorInstallmentsInner({ user, debtor, onChange, month = 'al
         el('p', { class: 'card__hint', text: `Vencimento ${item.dueDate ? formatDate(item.dueDate) : formatMonth(item.referenceMonth)} · restante da parcela ${formatCents(item.remainingCents)}${item.receivedCents > 0 ? ` (já recebido ${formatCents(item.receivedCents)} de ${formatCents(item.amountCents)})` : ''} · pendente do devedor ${formatCents(debtorPendingCents(debtor))}. Só esta parcela é afetada${early ? ' (antecipação)' : ''}.` }),
         field('Valor recebido (R$) *', 'amountCents', el('input', { type: 'text', id: 'amountCents', name: 'amountCents', value: formatCentsInput(item.remainingCents), autocomplete: 'off' })),
         field('Data do pagamento *', 'date', brDateInput({ id: 'date', name: 'date', value: todayIso() })),
-        field('Conta que recebe *', 'accountId', el('select', { id: 'accountId', name: 'accountId' }, selectOptions(activeAccounts, '', { placeholder: 'Selecione uma conta' }))),
+        field('Conta que recebe *', 'accountId', el('select', { id: 'accountId', name: 'accountId', onChange: (e) => rememberChoice('debt.receiveAccount', e.target.value) }, selectOptions(activeAccounts, recallChoice('debt.receiveAccount', activeAccounts.map((a) => a.id)), { placeholder: 'Selecione uma conta' }))),
         field('Observações', 'notes', el('textarea', { id: 'notes', name: 'notes', maxlength: 500, rows: 2 })),
       ],
       submit: (d) => settleInstallment(user.uid, debtor.id, item.source === 'debt' ? { debtId: item.id } : { purchaseId: item.id }, {
@@ -179,7 +180,7 @@ async function openDebtorInstallmentsInner({ user, debtor, onChange, month = 'al
           rows: preview.items,
         }),
         field('Data do pagamento *', 'date', brDateInput({ id: 'date', name: 'date', value: todayIso() })),
-        field('Conta que recebe *', 'accountId', el('select', { id: 'accountId', name: 'accountId' }, selectOptions(activeAccounts, '', { placeholder: 'Selecione uma conta' }))),
+        field('Conta que recebe *', 'accountId', el('select', { id: 'accountId', name: 'accountId', onChange: (e) => rememberChoice('debt.receiveAccount', e.target.value) }, selectOptions(activeAccounts, recallChoice('debt.receiveAccount', activeAccounts.map((a) => a.id)), { placeholder: 'Selecione uma conta' }))),
         field('Observações', 'notes', el('textarea', { id: 'notes', name: 'notes', maxlength: 500, rows: 2 })),
       ],
       submit: (d) => settleMonthInstallments(user.uid, debtor.id, m, {

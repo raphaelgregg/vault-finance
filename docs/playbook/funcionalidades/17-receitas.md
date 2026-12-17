@@ -49,3 +49,7 @@ Tabela com ordenação por coluna e filtro de texto (`table-tools`), barra de fi
 - Receita recebida em conta **arquivada/inativa** é recusada.
 - Mudou o formato de `received`/datas? Revise `settleDates` (`incomes.js:36`) e o servidor.
 - O paralelo com [Despesas](doc:despesas) é proposital: não unifique sem ganho (decisão em `docs/ARCHITECTURE.md`).
+
+## Facilidades de preenchimento (VF-UX-11)
+
+Novo lançamento já vem com a **última conta e categoria usadas** (por navegador, `js/utils/lastChoice.js`). O campo **Data de recebimento** só aparece quando o status é "Recebida" (`toggleSettledDate`).

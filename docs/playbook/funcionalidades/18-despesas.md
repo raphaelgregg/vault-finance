@@ -46,3 +46,7 @@ Mesmo padrão de Receitas (inclui os filtros de **conta** e **período em dias**
 ## Aviso ao agendar (VF-FEAT-05)
 
 Ao salvar uma despesa **pendente**, se o saldo atual da conta não cobre o valor, a tela avisa (não bloqueia): a despesa fica pendente e só poderá ser paga quando houver saldo. A trava real continua no servidor (`INSUFFICIENT_BALANCE` em `expense.create`/`expense.pay`).
+
+## Facilidades de preenchimento (VF-UX-11)
+
+Novo lançamento já vem com a **última conta e categoria usadas** (por navegador, `js/utils/lastChoice.js`; vazio se a conta/categoria não existir mais ou o armazenamento estiver bloqueado). O campo **Data de pagamento** só aparece quando o status é "Paga" (`toggleSettledDate` em `form-kit.js`).
