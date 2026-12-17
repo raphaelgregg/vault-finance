@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { summarizeMovements, periodOverview, periodResult } from '../../js/core/aggregates.js';
-import { monthChoices } from '../../js/components/month-summary.js';
+import { monthChoices, shiftMonth } from '../../js/components/month-summary.js';
 
 test('summarizeMovements: liquidado + pendente = previsto; cancelada fora dos totais', () => {
   const items = [
@@ -48,4 +48,18 @@ test('monthChoices: inclui mês atual, próximos 6, carregados e selecionado, ma
   assert.ok(m.includes('2027-05') && m.includes('2026-12') && m.includes('2026-11') && m.includes('2026-05'));
   assert.equal(m.includes('x'), false);
   assert.deepEqual([...m].sort().reverse(), m);
+});
+
+test('shiftMonth: avança/recua meses atravessando o ano; entrada inválida = null', () => {
+  assert.equal(shiftMonth('2026-12', 1), '2027-01');
+  assert.equal(shiftMonth('2026-01', -1), '2025-12');
+  assert.equal(shiftMonth('2026-05', 0), '2026-05');
+  assert.equal(shiftMonth('x', 1), null);
+});
+
+test('monthChoices: meses passados (12 por padrão) ficam escolhíveis mesmo sem lançamentos carregados', () => {
+  const m = monthChoices(new Set(), { current: '2026-11' });
+  assert.ok(m.includes('2025-11') && m.includes('2026-10'));
+  assert.ok(!m.includes('2025-10'));
+  assert.equal(m[0], '2027-05'); // 6 à frente, ordem decrescente
 });

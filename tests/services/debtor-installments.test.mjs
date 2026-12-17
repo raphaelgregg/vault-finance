@@ -222,16 +222,17 @@ describe('integridade financeira: saldo, histórico e indicadores', () => {
       debtorsReceivableCents: await receivable(), includeDebtors: true,
     });
     const before = await forecast();
-    assert.equal(before.debtors.receivableCents, 2500 + 7800 + 2800 + 5000);
-    assert.equal(before.projectedBalanceCents, 100000 + 18100);
+    // dez (2500 + 7800 + 2800 + 5000) + residual de nov ainda não recebido (dNov 5000), que rola para dezembro
+    assert.equal(before.debtors.receivableCents, 2500 + 7800 + 2800 + 5000 + 5000);
+    assert.equal(before.projectedBalanceCents, 100000 + 23100);
     await settleInstallment(UID, DEBTOR, { purchaseId: 'pMercado' }, pay, s.io); // +78,00 no caixa, −78,00 a receber
     const mid = await forecast();
-    assert.equal(mid.debtors.receivableCents, 18100 - 7800);
+    assert.equal(mid.debtors.receivableCents, 23100 - 7800);
     assert.equal(mid.balanceCents, 100000 + 7800);
     assert.equal(mid.projectedBalanceCents, before.projectedBalanceCents); // o mesmo dinheiro mudou de "a receber" para "em caixa": sem contar duas vezes
     await settleMonthInstallments(UID, DEBTOR, '2026-12', pay, s.io);
     const after = await forecast();
-    assert.equal(after.debtors.receivableCents, 0);
+    assert.equal(after.debtors.receivableCents, 5000); // a quitação do mês não toca o residual de novembro (quitado por parcela)
     assert.equal(after.balanceCents, 100000 + 18100);
     assert.equal(after.projectedBalanceCents, before.projectedBalanceCents);
   });
@@ -240,7 +241,7 @@ describe('integridade financeira: saldo, histórico e indicadores', () => {
     const s = makeStore();
     await settleMonthInstallments(UID, DEBTOR, '2026-12', pay, s.io);
     const dec = (await loadDebtorStatements(UID, [debtorOf(s)], '2026-12', { list: s.io.list })).get(DEBTOR);
-    assert.deepEqual([dec.cardCents, dec.loanCents, dec.totalCents], [0, 0, 0]);
+    assert.deepEqual([dec.cardCents, dec.loanCents, dec.residualCents, dec.totalCents], [0, 5000, 5000, 5000]); // só sobra o residual de novembro
     const nov = (await loadDebtorStatements(UID, [debtorOf(s)], '2026-11', { list: s.io.list })).get(DEBTOR);
     assert.equal(nov.totalCents, 5000);
   });

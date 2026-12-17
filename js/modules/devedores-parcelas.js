@@ -205,7 +205,9 @@ async function openDebtorInstallmentsInner({ user, debtor, onChange, month = 'al
     el('option', { value: 'all', selected: listAll }, 'Todos os meses'),
     ...monthValues.map((m) => el('option', { value: m, selected: !listAll && m === month }, formatMonth(m))),
   ]);
-  const visible = obligations.items.filter((i) => listAll || i.referenceMonth === month);
+  // Residual: parcelas de meses ANTERIORES ainda com restante a receber rolam para o mês escolhido (aparecem com o mês de origem na coluna "Mês").
+  const isResidualOf = (i, m) => Boolean(m) && typeof i.referenceMonth === 'string' && i.referenceMonth < m && i.status === 'pending' && i.remainingCents > 0;
+  const visible = obligations.items.filter((i) => listAll || i.referenceMonth === month || isResidualOf(i, month));
   const KIND_LABELS = { cash: 'À vista', installment: 'Parcelada', legacy: 'Parcela', card: 'Cartão' };
   // Situação visual: paga (devedor pagou a parcela) × pendente × atrasada × cancelada. Em parcela de cartão a
   // situação da FATURA aparece à parte (fatura paga ≠ devedor pagou).
@@ -350,6 +352,8 @@ async function openDebtorInstallmentsInner({ user, debtor, onChange, month = 'al
   // Resumo e ação do MÊS selecionado (quitar o mês ≠ quitar uma parcela ≠ quitar toda a dívida).
   const monthPending = listAll ? null : previewMonthSettlement({ debtor, ledger, month });
   const monthPaid = listAll ? 0 : obligations.items.filter((i) => i.referenceMonth === month && i.status === 'paid').length;
+  const monthResidual = listAll ? [] : obligations.items.filter((i) => isResidualOf(i, month));
+  const monthResidualCents = monthResidual.reduce((t, i) => t + i.remainingCents, 0);
   const monthPartial = listAll ? 0 : monthPending.items.filter((i) => i.paymentState === 'partial').length;
   const monthPanel = limited
     ? el('p', { class: 'card__hint', text: 'Parcelas do mês indisponíveis: os estornos não puderam ser lidos.' })
@@ -359,6 +363,7 @@ async function openDebtorInstallmentsInner({ user, debtor, onChange, month = 'al
       el('p', { class: 'card__label', text: `Parcelas de ${formatMonth(month)}` }),
       el('p', { class: 'card__value', text: formatCents(monthPending.totalCents) }),
       el('p', { class: 'card__hint', text: `${monthPending.count} pendente(s)${monthPartial ? ` (${monthPartial} com recebimento parcial)` : ''} · ${monthPaid} paga(s)` }),
+      monthResidualCents > 0 ? el('p', { class: 'card__hint', id: 'month-residual', text: `+ residual de meses anteriores: ${formatCents(monthResidualCents)} (${monthResidual.length} parcela(s), listadas abaixo com o mês de origem; quite-as por parcela).` }) : null,
       isOpen && monthPending.count > 0
         ? el('button', { type: 'button', class: 'btn btn--primary', id: 'settle-month', onClick: () => openSettleMonth(month), text: 'Quitar todas as parcelas pendentes deste mês' })
         : null,
@@ -366,7 +371,7 @@ async function openDebtorInstallmentsInner({ user, debtor, onChange, month = 'al
   const closing = el('div', { class: 'card' }, [
     el('p', { class: 'card__label', text: `Total a receber em ${formatMonth(closingMonth)}` }),
     el('p', { class: 'card__value', text: isOpen && !limited ? formatCents(statement.totalCents) : '—' }),
-    el('p', { class: 'card__hint', text: `Cartão ${formatCents(statement.cardCents)} + dívidas ${formatCents(statement.loanCents)}${statement.capped ? ` — limitado ao total em aberto (${formatCents(obligations.openCents)})` : ''}.` }),
+    el('p', { class: 'card__hint', text: `Cartão ${formatCents(statement.cardCents)} + dívidas ${formatCents(statement.loanCents)}${statement.residualCents > 0 ? ` (inclui ${formatCents(statement.residualCents)} residual de meses anteriores)` : ''}${statement.capped ? ` — limitado ao total em aberto (${formatCents(obligations.openCents)})` : ''}.` }),
   ]);
   const totals = el('div', { class: 'card' }, [
     el('p', { class: 'card__label', text: 'Total em aberto' }),

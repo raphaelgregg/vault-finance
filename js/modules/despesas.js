@@ -9,7 +9,7 @@
 import { brDateInput } from '../components/date-input.js';
 import { el, $, toast, refreshIcons } from '../components/dom.js';
 import { openModal, closeModal } from '../components/modal.js';
-import { createMonthSummary, monthChoices } from '../components/month-summary.js';
+import { createMonthSummary, monthChoices, stepMonthSelect } from '../components/month-summary.js';
 import { formatCentsInput, formatDate, clearErrors, showFormErrors as showErrors, confirmModal } from '../components/form-kit.js';
 import { filterMovements, accountLabel } from '../core/model.js';
 import { summarizeMovements } from '../core/aggregates.js';
@@ -27,6 +27,7 @@ import {
   parseMoneyToCents,
 } from '../services/expenses.js';
 import { createPager, loadUntilCovered } from '../services/pager.js';
+import { loadBalances } from '../services/balances.js';
 import { createAuditFilterFields, auditRange } from '../components/audit-filters.js';
 import { createPagerFooter } from '../components/pager-footer.js';
 import { listCategories, categoryLabel } from '../services/categories.js';
@@ -215,6 +216,10 @@ function createFilterBar() {
               refreshSummary();
             },
           }, monthOptions.map((o) => el('option', { value: o.value, selected: currentFilter.month === o.value }, o.label))),
+          el('div', { class: 'toolbar', role: 'group', 'aria-label': 'Navegar entre meses' }, [
+            el('button', { type: 'button', class: 'btn btn--secondary', id: 'filter-month-prev', 'aria-label': 'Mês anterior', text: '‹', onClick: () => stepFilterMonth(-1) }),
+            el('button', { type: 'button', class: 'btn btn--secondary', id: 'filter-month-next', 'aria-label': 'Próximo mês', text: '›', onClick: () => stepFilterMonth(1) }),
+          ]),
         ]),
         el('div', { class: 'form__field filter-field' }, [
           el('label', { for: 'filter-category', text: 'Categoria' }),
@@ -275,6 +280,36 @@ function refreshTable() {
 }
 
 /** Cria a tabela de despesas. */
+/**
+ * Aviso (não bloqueia) ao AGENDAR uma despesa pendente: se o saldo atual da conta não cobre o valor, o pagamento só será
+ * possível depois de entrar dinheiro (o servidor recusa pagar sem saldo). Melhor esforço: falha de leitura não atrapalha o salvar.
+ */
+async function warnIfScheduledUncovered(rawData) {
+  if (rawData.status !== 'pending') return;
+  try {
+    const amount = parseMoneyToCents(rawData.amountCents);
+    const account = accountsCache.find((a) => a.id === rawData.accountId);
+    if (!account || !Number.isInteger(amount)) return;
+    const { balances, truncated } = await loadBalances(currentUser.uid, [account]);
+    const available = balances.get(account.id) ?? 0;
+    if (!truncated.length && available < amount) {
+      toast(`Atenção: o saldo atual de ${accountLabel(account)} (${formatCents(available)}) não cobre esta despesa (${formatCents(amount)}). Ela fica pendente e só poderá ser paga quando houver saldo.`, 9000);
+    }
+  } catch (error) {
+    console.error('[despesas] não foi possível conferir o saldo do agendamento', error);
+  }
+}
+
+/** Setas ‹ › do filtro de mês: move o filtro um mês (a partir do mês atual em "Todos os meses") e recarrega lista e resumo. */
+function stepFilterMonth(delta) {
+  const select = $('#filter-month');
+  const month = select ? stepMonthSelect(select, delta, currentMonthKey()) : null;
+  if (!month) return;
+  currentFilter.month = month;
+  refreshTable();
+  refreshSummary();
+}
+
 function createExpensesTable() {
   const filtered = getFilteredExpenses();
 
@@ -592,6 +627,7 @@ function openExpenseModal(expense = null) {
     if (result.ok) {
       toast(isEdit ? 'Despesa atualizada com sucesso.' : 'Despesa criada com sucesso.');
       closeModal();
+      await warnIfScheduledUncovered(rawData);
       await loadData();
       renderPage(pageRoot);
     } else {

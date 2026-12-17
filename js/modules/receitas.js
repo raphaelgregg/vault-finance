@@ -9,7 +9,7 @@
 import { brDateInput } from '../components/date-input.js';
 import { el, $, toast, refreshIcons } from '../components/dom.js';
 import { openModal, closeModal } from '../components/modal.js';
-import { createMonthSummary, monthChoices } from '../components/month-summary.js';
+import { createMonthSummary, monthChoices, stepMonthSelect } from '../components/month-summary.js';
 import { formatCentsInput, formatDate, clearErrors, showFormErrors as showErrors, confirmModal } from '../components/form-kit.js';
 import { filterMovements, accountLabel } from '../core/model.js';
 import { summarizeMovements } from '../core/aggregates.js';
@@ -217,6 +217,10 @@ function createFilterBar() {
               refreshSummary();
             },
           }, monthOptions.map((o) => el('option', { value: o.value, selected: currentFilter.month === o.value }, o.label))),
+          el('div', { class: 'toolbar', role: 'group', 'aria-label': 'Navegar entre meses' }, [
+            el('button', { type: 'button', class: 'btn btn--secondary', id: 'filter-month-prev', 'aria-label': 'Mês anterior', text: '‹', onClick: () => stepFilterMonth(-1) }),
+            el('button', { type: 'button', class: 'btn btn--secondary', id: 'filter-month-next', 'aria-label': 'Próximo mês', text: '›', onClick: () => stepFilterMonth(1) }),
+          ]),
         ]),
         el('div', { class: 'form__field filter-field' }, [
           el('label', { for: 'filter-category', text: 'Categoria' }),
@@ -277,6 +281,16 @@ function refreshTable() {
 }
 
 /** Cria a tabela de receitas. */
+/** Setas ‹ › do filtro de mês: move o filtro um mês (a partir do mês atual em "Todos os meses") e recarrega lista e resumo. */
+function stepFilterMonth(delta) {
+  const select = $('#filter-month');
+  const month = select ? stepMonthSelect(select, delta, currentMonthKey()) : null;
+  if (!month) return;
+  currentFilter.month = month;
+  refreshTable();
+  refreshSummary();
+}
+
 function createIncomesTable() {
   const filtered = getFilteredIncomes();
 

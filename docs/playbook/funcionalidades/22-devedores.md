@@ -64,3 +64,7 @@ No modal de parcelas (`devedores-parcelas.js`) há dois botões na barra de ferr
 - Cancelar para menos precisa devolver ao `lentCents`; o emprestado **nunca** pode ficar abaixo do já recebido.
 - Recebimento em parcela de compra no cartão é independente do pagamento da fatura (fluxos separados).
 - Conta de destino precisa estar ativa.
+
+## Residual rola para o mês seguinte (VF-FEAT-05)
+
+O fechamento do mês (`debtorMonthStatement`, também usado pelo dashboard e pela previsão) soma, além das parcelas do mês, o **restante não recebido de meses anteriores** (`residual: true`, `residualCents`). Recebimento parcial abate a parcela e só o restante rola; meses futuros nunca entram. Na lista de dívidas, o mês escolhido mostra essas parcelas com o mês de origem. A quitação em lote por mês continua **só do mês** (o residual é quitado por parcela).

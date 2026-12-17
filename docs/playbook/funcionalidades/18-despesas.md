@@ -32,6 +32,8 @@ As compras no cartão **não são despesas**: a conta só é debitada quando a *
 
 Painel `#month-summary` acima dos filtros, para o **mês selecionado** (sem filtro, o mês atual): **Previsto no mês** (= pago + a pagar), **Pago** e **A pagar** (com o valor em atraso). Cancelados ficam fora dos totais. Os totais vêm de `listExpensesOfMonth` (`js/services/expenses.js`), que lê **todo o mês** por intervalo de data (teto 1000; avisa se truncar) e **não depende da página carregada**. Ao escolher um mês no filtro, a tabela também passa a usar esses itens completos. O seletor de mês oferece os meses carregados, o atual e os 6 seguintes. Respeita o filtro de categoria; o de status não (o resumo já separa por status). Componente: `js/components/month-summary.js`.
 
+**Navegação de mês (VF-FEAT-05):** o filtro "Mês" lista também os últimos 12 meses (mesmo sem lançamentos carregados) e os próximos 6, e as setas ‹ › (`#filter-month-prev`/`#filter-month-next`) movem o filtro um mês de cada vez (`shiftMonth`/`stepMonthSelect` em `js/components/month-summary.js`).
+
 ## Tela
 
 Mesmo padrão de Receitas (inclui os filtros de **conta** e **período em dias** — ver [Extrato](doc:extrato)): filtros, ordenação, paginação por cursor. `listExpenses` ordena por `dueDate` crescente (vencimentos mais próximos primeiro). O orçamento mensal por categoria (ver [Orçamentos](doc:orcamentos)) soma despesas **não canceladas** pelo mês de **vencimento**.
@@ -40,3 +42,7 @@ Mesmo padrão de Receitas (inclui os filtros de **conta** e **período em dias**
 
 - Pagar com conta sem saldo falha de propósito; a mensagem traz valores reais (`details` em centavos).
 - Despesa estornada volta a um estado que permite novo ciclo; o servidor controla pelos estornos em `reversals`.
+
+## Aviso ao agendar (VF-FEAT-05)
+
+Ao salvar uma despesa **pendente**, se o saldo atual da conta não cobre o valor, a tela avisa (não bloqueia): a despesa fica pendente e só poderá ser paga quando houver saldo. A trava real continua no servidor (`INSUFFICIENT_BALANCE` em `expense.create`/`expense.pay`).

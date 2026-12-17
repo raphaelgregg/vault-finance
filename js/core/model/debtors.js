@@ -37,38 +37,41 @@ export function debtorOverview(debtor, cardPurchases = []) {
 /**
  * Fechamento do mês de um devedor (VF-2-03j) — puro. Soma, para `month` ("YYYY-MM"):
  *  - parcelas de compras no cartão vinculadas (`cardPurchases.debtorId`) cuja FATURA (`invoices.referenceMonth`,
- *    ou o mês da compra se ainda sem fatura) é o mês;
- *  - parcelas de empréstimo (`debts`) pendentes com vencimento no mês, pelo restante (principal − recebido).
+ *    ou o mês da compra se ainda sem fatura) é o mês OU ANTERIOR (residual não recebido rola para o mês seguinte);
+ *  - parcelas de empréstimo (`debts`) pendentes com vencimento no mês ou antes, pelo restante (principal − recebido).
+ *  Itens de meses anteriores vêm marcados `residual: true` e somam em `residualCents` (já incluído em card/loan/total).
  * Sem dupla contagem: `lentCents` já inclui o cartão, mas aqui cada origem vem da SUA coleção e o total do
  * mês é limitado ao pendente do devedor (nunca cobra mais do que ele deve). Devedor não aberto → 0.
- * Retorna { month, card: itens, loan: itens, cardCents, loanCents, rawCents, totalCents, capped }.
+ * Retorna { month, card: itens, loan: itens, cardCents, loanCents, residualCents, rawCents, totalCents, capped }.
  */
 export function debtorMonthStatement({ debtor, month, purchases = [], invoicesById = new Map(), debts = [], receivedByDebt = new Map(), receivedByPurchase = new Map() } = {}) {
   const card = [];
   for (const p of purchases) {
     const invoice = p.invoiceId ? invoicesById.get(p.invoiceId) : null;
     const referenceMonth = invoice?.referenceMonth ?? (typeof p.purchaseDate === 'string' ? p.purchaseDate.slice(0, 7) : null);
-    if (referenceMonth !== month) continue;
+    // Residual: o que ficou sem receber de meses ANTERIORES rola para este mês (saldo anterior). Meses futuros não entram.
+    if (!referenceMonth || referenceMonth > month) continue;
     // Parcela de cartão já recebida do devedor (`debtPayments.purchaseId`) deixa de ser "a receber".
     const remainingCents = Math.max(0, (Number(p.amountCents) || 0) - (receivedByPurchase.get(p.id) ?? 0));
     if (remainingCents <= 0) continue;
-    card.push({ ...p, referenceMonth, invoiceStatus: invoice?.status ?? null, remainingCents });
+    card.push({ ...p, referenceMonth, invoiceStatus: invoice?.status ?? null, remainingCents, residual: referenceMonth < month });
   }
   const loan = [];
   for (const d of debts) {
     if (d.status === 'cancelled') continue;
-    if (d.status === 'paid' || typeof d.dueDate !== 'string' || d.dueDate.slice(0, 7) !== month) continue;
+    if (d.status === 'paid' || typeof d.dueDate !== 'string' || d.dueDate.slice(0, 7) > month) continue;
     const remainingCents = (Number(d.principalCents) || 0) - (receivedByDebt.get(d.id) ?? 0);
-    if (remainingCents > 0) loan.push({ ...d, remainingCents });
+    if (remainingCents > 0) loan.push({ ...d, remainingCents, residual: d.dueDate.slice(0, 7) < month });
   }
   const cardCents = card.reduce((t, p) => t + p.remainingCents, 0);
   const loanCents = loan.reduce((t, d) => t + d.remainingCents, 0);
   const rawCents = cardCents + loanCents;
+  const residualCents = [...card, ...loan].reduce((t, i) => (i.residual ? t + i.remainingCents : t), 0);
   const open = debtor?.status === 'open';
   const pending = debtorPendingCents(debtor);
   const totalCents = open ? Math.min(rawCents, pending) : 0;
   return {
-    month, card, loan, cardCents, loanCents, rawCents, totalCents,
+    month, card, loan, cardCents, loanCents, residualCents, rawCents, totalCents,
     capped: open && rawCents > pending,
   };
 }
@@ -94,6 +97,7 @@ export function receivedByInstallment(payments = [], reversals = []) {
  * Parcelas PENDENTES de um mês de referência (puro) — base da quitação em lote e do resumo da tela. São as
  * obrigações do devedor (dívidas por vencimento; compras no cartão pelo mês da fatura) com restante > 0 e não
  * pagas/canceladas; parcelas pagas e de outros meses ficam de fora. Retorna { items, count, totalCents }.
+ * (A quitação em lote continua SÓ do mês: o residual de meses anteriores aparece no fechamento/lista, mas é quitado por parcela.)
  */
 export function pendingInstallmentsOfMonth({ month, ...input } = {}) {
   const items = debtorObligations(input).items

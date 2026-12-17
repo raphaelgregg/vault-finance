@@ -175,7 +175,22 @@ describe('fechamento do mês por devedor (VF-2-03j)', () => {
     assert.equal(st.totalCents, 30000);
     assert.equal(st.capped, false);
     assert.deepEqual(st.card.map((p) => p.installmentNumber), [1]);
-    assert.equal(debtorMonthStatement({ debtor: d, month: '2026-12', purchases: buys, invoicesById: inv, debts }).cardCents, 15000);
+    assert.equal(st.residualCents, 0);
+    // dezembro: p2 (15000) + residual de novembro não recebido (p1 15000 de cartão e b1 20000 de dívida) + b2 (10000)
+    const dec = debtorMonthStatement({ debtor: d, month: '2026-12', purchases: buys, invoicesById: inv, debts });
+    assert.equal(dec.cardCents, 30000);
+    assert.equal(dec.residualCents, 35000);
+    assert.deepEqual(dec.card.map((p) => [p.id, p.residual]), [['p1', true], ['p2', false]]);
+  });
+  it('residual: recebimento parcial abate o mês e só o restante rola; meses futuros nunca entram', () => {
+    const partial = new Map([['b1', 12000]]); // b1 (20000, nov): 8000 sem receber
+    const dec = debtorMonthStatement({ debtor: d, month: '2026-12', purchases: [], debts, receivedByDebt: partial });
+    assert.deepEqual([dec.loanCents, dec.residualCents], [8000 + 10000, 8000]);
+    assert.deepEqual(dec.loan.map((i) => [i.id, i.residual]), [['b1', true], ['b2', false]]);
+    const nov = debtorMonthStatement({ debtor: d, month: '2026-11', purchases: [], debts, receivedByDebt: partial });
+    assert.deepEqual([nov.loanCents, nov.residualCents], [8000, 0]); // dezembro (b2) não entra em novembro
+    const quitado = debtorMonthStatement({ debtor: d, month: '2026-12', purchases: [], debts, receivedByDebt: new Map([['b1', 20000]]) });
+    assert.equal(quitado.residualCents, 0);
   });
   it('limita ao pendente e zera para devedor não aberto', () => {
     const small = debtor({ lentCents: 100000, receivedCents: 80000 }); // pendente 20000

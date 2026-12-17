@@ -22,7 +22,7 @@ Cada página HTML, a rota limpa na Vercel (`vercel.json`), o módulo que a rende
 | `pages/categorias.html` | Categorias | `/categorias` | `js/modules/categorias.js` | `categories` |
 | `pages/configuracoes.html` | Configurações | `/configuracoes` | `js/modules/configuracoes.js` | `auth`, `maintenance`, `preferences` |
 | `pages/dashboard.html` | Dashboard | `/dashboard` | `js/modules/dashboard.js` | `dashboard` |
-| `pages/despesas.html` | Despesas | `/despesas` | `js/modules/despesas.js` | `accounts`, `categories`, `expenses`, `financeApi`, `pager` |
+| `pages/despesas.html` | Despesas | `/despesas` | `js/modules/despesas.js` | `accounts`, `balances`, `categories`, `expenses`, `financeApi`, `pager` |
 | `pages/devedores.html` | Devedores | `/devedores` | `js/modules/devedores.js` | `debtors` |
 | `pages/extrato.html` | (fora do menu) | `/extrato` | `js/modules/extrato.js` | `accounts`, `statement` |
 | `pages/manutencao-dados.html` | (fora do menu) | `/manutencao-dados` | `js/modules/manutencao-dados.js` | `adminClaims`, `importer`, `maintenance`, `seed` |
@@ -180,7 +180,7 @@ Motor exigido: `node >=24`.
 
 ## Tarefas do PLAN.md
 
-87 concluídas, 1 abertas.
+88 concluídas, 1 abertas.
 
 | ID | Estado | Título |
 | --- | --- | --- |
@@ -252,6 +252,7 @@ Motor exigido: `node >=24`.
 | `VF-QA-02` | aberta | Análise de qualidade completa (2026-12-04) |
 | `VF-UX-10` | concluída | Auditoria de UX/UI, acessibilidade, responsividade e fluxos |
 | `VF-FEAT-04` | concluída | Quadro "Minha posição" no dashboard (opção A: só apresentação) |
+| `VF-FEAT-05` | concluída | Residual de devedor rola para o mês seguinte, aviso ao agendar despesa sem saldo e navegação de mês |
 | `VF-FEAT-03a` | concluída | Disponível × Investido |
 | `VF-FEAT-03e` | concluída | Visão por banco |
 | `VF-3-01` | concluída | Reduzir duplicação nos services |
